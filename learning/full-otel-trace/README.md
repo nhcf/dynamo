@@ -7,5 +7,5 @@
 | `maas-prod` | [生产环境索引](maas-prod/README.md) | [生产上线手册](maas-prod/clickhouse-kafka/kafka-clickhouse-production-runbook.md)、[LiteLLM OTel A/B](maas-prod/litellm/README.md)、[生产看板 JSON](maas-prod/grafana/grafana-otel-traces.json) |
 
 Kafka 批次解码、位点和重复处理见 [Kafka → ClickHouse 设计](kafka-clickhouse-otel-ingestion-design.md)。
-历史配置和验收证据按集群保存在对应目录。[NHI 指标看板](../nhi-dashboard/README.md)和
+历史配置和验收证据按集群保存在对应目录。[ACK 指标看板](../nhi-dashboard/ack-LB97i2CZNR/dashboard/README.md)和
 [maas-dev 平台审计](../maas-dev-deployment/index.html)仍从各自入口访问。

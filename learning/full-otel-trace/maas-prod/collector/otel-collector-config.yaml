@@ -32,6 +32,7 @@ processors:
     trace_statements:
       - context: resource
         statements:
+          - set(attributes["k8s.cluster.name"], "maas-prod")
           # 1. 补齐 host.name（优先用 pod 名，次选 node 名）
           - set(attributes["host.name"], attributes["k8s.pod.name"]) where attributes["host.name"] == nil and attributes["k8s.pod.name"] != nil
           - set(attributes["host.name"], attributes["k8s.node.name"]) where attributes["host.name"] == nil and attributes["k8s.node.name"] != nil

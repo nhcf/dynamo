@@ -1,6 +1,13 @@
 ---
 name: sla-5xx-case
 description: 按北京时间自然日调查 Dynamo 科研模型服务的 HTTP 5xx，先归类，再按影响列出最多三项主要原因，写入 daily-report/cases 并交由人工确认。适用于指定日期或模型的 500、502、503、504 归因和 case 沉淀。
+license: Apache-2.0
+metadata:
+  author: Dawn-42
+  tags:
+    - sla
+    - http
+    - incident-analysis
 ---
 
 # 日度 5xx 故障分析与 case
@@ -48,4 +55,4 @@ description: 按北京时间自然日调查 Dynamo 科研模型服务的 HTTP 5x
 
 保存 case 后，将主要原因、类别与尚需核对的证据交给用户或其指定复核人。每项及整个 case 初始标记为「待人工确认」，即使技术证据充分也保留该状态。仅在收到人工明确确认后更新被确认项，并记录确认人、时间和修订意见。部分确认时保留其余项待确认，全部主要原因确认后才将 case 标记为「已人工确认」。
 
-参考已有交付中的 [11 月 21 日多模型调查](../../../learning/daily-report/cases/2026-11-21-5xx.md) 和 [11 月 22 日单模型调查](../../../learning/daily-report/cases/2026-11-22-deepseek-v4-1-flash-1017-5xx.md)。
+参考[11 月 26 日多模型调查](../../../learning/daily-report/cases/2026-11-26-5xx.md)和[11 月 24 日单模型调查](../../../learning/daily-report/cases/2026-11-24-deepseek-v4-1-flash-1017-5xx.md)。

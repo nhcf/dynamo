@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>11 月 26 日 · 科研模型服务 5xx 故障报告</title>
+<style>* { box-sizing: border-box; }
+body { margin: 0; background: #edf3f9; color: #13243a; font: 1rem/1.65 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; }
+main { width: 100%; margin: 0; padding-bottom: 1.25rem; overflow-wrap: anywhere; }
+main > :not(h1) { margin-inline: clamp(.7rem, 1.5vw, 1.5rem); }
+h1 { margin: 0; padding: clamp(1rem, 3vw, 2rem); font-size: clamp(1.55rem, 4vw, 2.6rem); line-height: 1.2; background: #10253d; color: #fff; }
+h2 { margin-top: 1.6rem; margin-bottom: .45rem; font-size: 1.35rem; }
+.table-scroll { overflow-x: auto; background: #fff; border: 1px solid #cddce8; border-radius: .5rem; }
+table { width: 100%; min-width: 36rem; border-collapse: collapse; text-align: left; }
+th, td { padding: .6rem .75rem; vertical-align: top; border-bottom: 1px solid #d5e0eb; }
+th { background: #e3effa; }
+tbody tr:last-child td { border-bottom: 0; }
+a { color: #095b96; text-underline-offset: .15em; }
+a:focus-visible, .table-scroll:focus-visible { outline: 2px solid #095b96; outline-offset: 2px; }
+ul { padding-left: 1.25rem; }
+code { background: #e3edf8; }
+</style>
+</head><body><main>
+<h1 id="2026-11-26-科研模型服务-5xx-故障报告">2026-11-26 科研模型服务 5xx 故障报告</h1><p><strong>待人工确认。</strong> 统计窗口为北京时间 11 月 26 日 00:00 至 27 日 00:00。日报七个模型共 <strong>2,632 条网关 5xx</strong>。DeepSeek-V4.1-Flash-1017 有 <strong>1,372 条，占 52.13%</strong>。Kimi-K3 有 <strong>770 条，占 29.26%</strong>，其请求可用率在七个模型中最低，为 <strong>89.39%</strong>（6,484 / 7,254 条有效请求）。 <a href="https://pre-zjic.zhejianglab.com/control/dashboard/dataReport/reportSquare?report=rsb-1320473654566223872&amp;date=2026-11-26">11 月 26 日 SLA 日报</a></p><h2 id="主要原因">主要原因</h2><div class="table-scroll" role="region" aria-label="主要原因表" tabindex="0"><table><thead><tr class="header"><th style="text-align: right;">排序</th><th>类别</th><th>故障与影响</th><th>证据与缺口</th><th>人工确认</th></tr></thead><tbody><tr class="odd"><td style="text-align: right;">1</td><td>待归类</td><td>DeepSeek-V4.1 在 Higress 到 LiteLLM 链路出现 <strong>729 条网关 503</strong>。</td><td>727 条在收到上游响应前断连，另有 2 条连接超时。分布在 9 个 LiteLLM 实例，每个 63–103 条。只有其中 5 条与已核对的 LiteLLM Pod 重启时间吻合，其余断连触发条件待查。</td><td>待人工确认</td></tr><tr class="even"><td style="text-align: right;">2</td><td>待归类</td><td>DeepSeek-V4.1 单个部署的后端返回内部错误，09:00–23:30 共 <strong>643 条网关 500</strong>。</td><td>LiteLLM 同模型组也有 643 条 500，全部归到部署 <code>d1a101c5-d779-45d4-ac0b-31949a94f775</code>，签名为结构化 <code>Internal Server Error</code>，无重试或可用回退。错误签名与 11 月 24–25 日同作业的持续故障一致，具体后端触发条件待查。</td><td>待人工确认</td></tr><tr class="odd"><td style="text-align: right;">3</td><td>待归类</td><td>Kimi-K3 两套部署出现长耗时的上游连接错误。共观测到 <strong>559 条</strong>同响应大小的网关 500，耗时 902–935 秒，占该模型 759 条网关 500 的 73.65%。</td><td>LiteLLM 有 <strong>560 条</strong> <code>MoonshotException - Connection error</code>，在 <code>10.200.110.119:9990</code> 对应部署出现 298 条，在 <code>10.200.110.105:9990</code> 对应部署出现 262 条。均无重试或可用回退，连接失败触发条件和约 15 分钟计时器归属待查。</td><td>待人工确认</td></tr></tbody></table></div><h2 id="关键时间线">关键时间线</h2><ul><li><strong>13:14:34–35，LiteLLM Pod 重启。</strong> 同一上游实例 <code>litellm-77548c8dcd-m8w95</code> 对应 19 条跨模型 503，其中 Kimi-K3 9 条、DeepSeek-V4.1 5 条、GLM-5.3 3 条、DeepSeek-V4-Flash-0731 2 条。Kubernetes 记录容器在 13:14:34 以退出码 137 和原因 <code>Error</code> 终止，13:14:35 重新运行。上一次容器日志未覆盖退出时刻。</li><li><strong>13:47 和 15:07，DeepSeek 作业更换服务实例。</strong> 作业名为 <code>fb-v5000-deepseek-v4.1-flash-1017-int8-dynamo-guarantee</code>，Job ID 为 <code>jb-infer-164819449493880448</code>。Controller 先后记录地址 <code>10.200.110.194:9990</code> 和 <code>10.200.110.213:9990</code>。LiteLLM 成功调用在 13:37 前使用 <code>10.200.110.125:9990</code>，在 16:00 后使用 <code>10.200.110.213:9990</code>。相同的通用 500 签名在变更前后均可见，当前证据不足以归因于作业发布。</li><li><strong>15:00–17:00，DeepSeek-V4.1 的 503 最集中。</strong> 该时段记录 188 条 503 和 173 条 500，5xx 占同期 131,656 条有效请求的 0.27%。</li></ul><h2 id="其他发现与复核">其他发现与复核</h2><ul><li>Kimi-K3 当天全部 759 条网关 500 均来自 LiteLLM。已查到的 597 条同模型组 LiteLLM 500 里，除 560 条连接错误外，还有 27 条张量维度不匹配和 10 条发送上游请求失败。其连接错误分布在两套部署，是否与历史发布问题有关仍待核实。</li><li>GLM-5.3 的 140 条 504 均为 Higress 响应超时，22:00–24:00 占 128 条，耗时中位数约 30 分钟。另有 108 条 500 集中在 15:13–15:23，LiteLLM 将其归到同一部署的三个下游地址。晚间 504 的后端瓶颈仍未定位。</li><li>Higress 按访问日志条目计数，LiteLLM 按调用记录计数。证据按模型、时段及错误签名交叉核对，未逐请求关联。请人工复核 LiteLLM 退出与其余断连的触发条件，以及 DeepSeek、Kimi 两类后端异常。 <a href="https://pre-zjic.zhejianglab.com/control/dashboard/dataReport/reportSquare?report=rsb-1322278571127263232&amp;date=2026-11-25">11 月 25 日 Case</a></li></ul>
+
+</main></body></html>

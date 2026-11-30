@@ -56,7 +56,7 @@ for p in d["dynamo_pods"]:
 b = sec(
     "conclusion",
     "01 / 当前状态与分析边界",
-    '<p><strong>范围更新：</strong>用户随后确认完整 Dynamo 部署在另一个 kubeconfig 集群；此处仅为 maas-dev 快照，不代表完整部署。<a href="../ack-LB97i2CZNR/index.html">目标集群连接检查</a>。</p>'
+    '<p><strong>范围更新：</strong>用户随后确认完整 Dynamo 部署在另一个 kubeconfig 集群；此处仅为 maas-dev 快照，不代表完整部署。<a href="../full-otel-trace/ack-LB97i2CZNR/index.html">目标集群连接检查</a>。</p>'
     + """<div class="callout">当前是“平台基础设施已安装、当前未见 Dynamo 推理工作负载”的状态，不能据此评价推理吞吐、TTFT/ITL 或模型端到端服务健康。</div>"""
     + table(
         ["检查项", "结果", "结论边界"],
