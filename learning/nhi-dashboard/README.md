@@ -41,7 +41,8 @@ zero2x 看板仅展示 `business_id=nhi-zero2x` 的两个模型，服务和容�
 | 021SFM-32B-Thinking | `021-toolcall-reason-32b` | 40 |
 
 科研模型看板按模型名称和引擎，从 `llm_service_business` 查询
-`business_id=nhi-public`、`status=active` 的服务。有效并发按这些服务的
+`business_id` 以 `nhi-public` 开头且 `status=active` 的服务，包含 `nhi-public-dynamo`。
+有效并发按这些服务的
 `jobname` 取数，容量为对应 `concurrency_capacity` 合计。顶部容量卡片和模型服务概览
 均只读展示该值，当前水位百分比位于容量卡片下方。
 任一服务的容量缺失或非正数时，该模型的水位显示暂无数据。
