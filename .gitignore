@@ -189,3 +189,6 @@ docs/fern/components/nightly-selector-data.generated.ts
 
 # Agent skill-tool scratch: a per-session lease marker, never shared state.
 .agents/skills/.lease.json
+
+# Agent
+.pi/
