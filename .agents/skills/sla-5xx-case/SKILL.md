@@ -55,4 +55,4 @@ metadata:
 
 保存 case 后，将主要原因、类别与尚需核对的证据交给用户或其指定复核人。每项及整个 case 初始标记为「待人工确认」，即使技术证据充分也保留该状态。仅在收到人工明确确认后更新被确认项，并记录确认人、时间和修订意见。部分确认时保留其余项待确认，全部主要原因确认后才将 case 标记为「已人工确认」。
 
-参考已有交付中的 [11 月 21 日多模型调查](../../../learning/daily-report/cases/2026-11-21-5xx.md) 和 [11 月 22 日单模型调查](../../../learning/daily-report/cases/2026-11-22-deepseek-v4-1-flash-1017-5xx.md)。
+参考[11 月 26 日多模型调查](../../../learning/daily-report/cases/2026-11-26-5xx.md)和[11 月 24 日单模型调查](../../../learning/daily-report/cases/2026-11-24-deepseek-v4-1-flash-1017-5xx.md)。
