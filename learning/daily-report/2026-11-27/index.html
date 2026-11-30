@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>实验室科研模型服务</title>
+<style>
+:root {
+  color-scheme: light;
+  font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #172b44;
+  background: #f2f5fa;
+  font-synthesis: none;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: 100%; min-height: 100vh; padding: clamp(12px, 2vw, 24px); }
+.report-header { background: #163253; color: #fff; border-radius: 12px; padding: clamp(20px, 4vw, 38px); }
+h1 { margin: 0 0 18px; font-size: clamp(25px, 4vw, 36px); font-weight: 700; }
+.metadata { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 0; }
+.metadata div { display: grid; gap: 4px; }
+dt { color: #c3d6ec; font-size: .8rem; }
+dd { margin: 0; font-size: .91rem; font-variant-numeric: tabular-nums; }
+time { white-space: nowrap; }
+section { margin-top: 20px; }
+h2 { margin: 0 0 10px; font-size: 1.1rem; }
+.notice { background: #eaf1ff; border-left: 3px solid #4a73b7; margin: 16px 0; padding: 10px 14px; font-size: .88rem; }
+p, li { line-height: 1.6; }
+.table { overflow-x: auto; background: #fff; border: 1px solid #dbe3ef; border-radius: 10px; }
+table { width: 100%; min-width: 790px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; vertical-align: middle; padding: 13px 14px; border-bottom: 1px solid #e3e9f2; }
+th:first-child { text-align: left; }
+thead { background: #eaf0f8; color: #243d60; }
+thead th { font-size: .87rem; }
+tbody th { white-space: nowrap; font-size: .88rem; font-weight: 650; }
+tbody tr:nth-child(even) { background: #f8fafd; }
+tbody tr:last-child > * { border-bottom: 0; }
+td strong { font-size: 1.05rem; font-weight: 680; }
+.http-429 { background: #fff4dd; color: #705014; }
+.rate-limit-table table { min-width: 430px; }
+.rate-limit-table td[colspan] { text-align: left; }
+small { display: block; margin-top: 3px; color: #4e627c; font-size: .74rem; font-weight: 500; }
+.status { display: inline-block; padding: 3px 9px; border-radius: 99px; white-space: nowrap; font-size: .77rem; }
+.status-pass { background: #e4f5ea; color: #175936; }
+.status-fail { background: #fce8e8; color: #882429; }
+.status-pending { background: #fff0cf; color: #705014; }
+.metric-status { margin-top: 7px; }
+.notes { background: #fff; border: 1px solid #dbe3ef; border-radius: 10px; padding: 15px 18px; }
+.notes ul { margin: 0; padding-left: 20px; color: #394e69; font-size: .87rem; }
+.notes li + li { margin-top: 4px; }
+.insight-model-fail { color: #9d2424; }
+details { margin-top: 16px; }
+summary { cursor: pointer; color: #224e87; font-size: .88rem; font-weight: 650; }
+details .table { margin-top: 10px; }
+details table { min-width: 980px; font-size: .8rem; }
+@media print {
+  :root { background: #fff; }
+  main { min-height: 0; padding: 0; }
+  .report-header { background: #fff; color: #172b44; border: 1px solid #dbe3ef; }
+  dt { color: #4e627c; }
+  .table { overflow: visible; }
+  table { min-width: 0; }
+  tr { break-inside: avoid; }
+}
+</style>
+</head>
+<body><main>
+  <header class="report-header">
+    <h1>实验室科研模型服务</h1>
+    <dl class="metadata">
+      <div><dt>统计区间（北京时间）</dt><dd><time>2026-11-27 00:00</time> 至 <time>2026-11-28 00:00</time></dd></div>
+    </dl>
+  </header>
+  <section class="notes" aria-labelledby="report-insights">
+  <h2 id="report-insights">数据洞察</h2>
+  <ul>
+    <li><strong>5xx 影响最大</strong>。DeepSeek-V4.1-Flash-1017 有 497 条 5xx，占全部模型 5xx 55.8%。最常见的 5xx 状态码为 503（451 条）。</li>
+    <li><strong>延迟超阈值贡献最大</strong>。TTFT 为 <strong class="insight-model-fail">Kimi-K3</strong> 1,083 / 3,725 个超阈值，占全部超阈值样本 28.7%。TPOT 为 <strong class="insight-model-fail">021SFM-236B-Thinking</strong> 679 / 8,262 个超阈值，占全部超阈值样本 74.5%。</li>
+    <li><strong>较前一日变化最大</strong>。<strong class="insight-model-fail">DeepSeek-V4-Flash-0731</strong> 的TTFT 达成率从 2026-11-26 的 37.37% 变为 86.01%（+48.63 个百分点）。分母从 5,124 个变为 2,094 个。</li>
+  </ul>
+</section>
+  <section aria-labelledby="model-metrics">
+  <h2 id="model-metrics">模型指标</h2>
+  <p class="notice">SLA 按请求可用率、TTFT 和 TPOT 三项判定。任一项未达标则综合未达标，三项均达标则综合达标，其余情况暂无法判定。</p>
+  <div class="table"><table>
+    <thead><tr><th scope="col">模型</th><th scope="col">请求可用率<small>≥ 99.5%</small></th>
+    <th scope="col">流式请求TTFT达成率<small>≥ 95%</small></th>
+    <th scope="col">流式请求TPOT达成率<small>≥ 95%</small></th>
+    <th scope="col">SLA</th></tr></thead>
+    <tbody><tr>
+    <th scope="row">DeepSeek-V4.1-Flash-1017</th>
+    <td><strong>99.93%</strong><small>683,911 / 684,408 条</small><small>5xx 497 条</small><div class="metric-status"><span class="status status-pass">达标</span></div></td>
+    <td><strong>95.82%</strong><small>20,804 / 21,711 个请求</small><small>≤ 5 s</small><div class="metric-status"><span class="status status-pass">达标</span></div></td>
+    <td><strong>99.79%</strong><small>21,583 / 21,629 个请求</small><small>≤ 50 ms/token</small><div class="metric-status"><span class="status status-pass">达标</span></div></td>
+    <td><span class="status status-pass">达标</span></td></tr><tr>
+    <th scope="row">DeepSeek-V4-Flash-0731</th>
+    <td><strong>99.94%</strong><small>25,225 / 25,241 条</small><small>5xx 16 条</small><div class="metric-status"><span class="status status-pass">达标</span></div></td>
+    <td><strong>86.01%</strong><small>1,801 / 2,094 个请求</small><small>≤ 5 s</small><div class="metric-status"><span class="status status-fail">未达标</span></div></td>
+    <td><strong>96.36%</strong><small>1,882 / 1,953 个请求</small><small>≤ 50 ms/token</small><div class="metric-status"><span class="status status-pass">达标</span></div></td>
+    <td><span class="status status-fail">未达标</span></td></tr><tr>
+    <th scope="row">021SFM-236B-Instruct</th>
+    <td><strong>99.97%</strong><small>31,059 / 31,068 条</small><small>5xx 9 条</small><div class="metric-status"><span class="status status-pass">达标</span></div></td>
+    <td><strong>95.84%</strong><small>1,429 / 1,491 个请求</small><small>≤ 5 s</small><div class="metric-status"><span class="status status-pass">达标</span></div></td>
+    <td><strong>98.46%</strong><small>1,467 / 1,490 个请求</small><small>≤ 50 ms/token</small><div class="metric-status"><span class="status status-pass">达标</span></div></td>
+    <td><span class="status status-pass">达标</span></td></tr><tr>
+    <th scope="row">GLM-5.3</th>
+    <td><strong>99.29%</strong><small>21,380 / 21,532 条</small><small>5xx 152 条</small><div class="metric-status"><span class="status status-fail">未达标</span></div></td>
+    <td><strong>68.72%</strong><small>2,168 / 3,155 个请求</small><small>≤ 5 s</small><div class="metric-status"><span class="status status-fail">未达标</span></div></td>
+    <td><strong>99.74%</strong><small>3,099 / 3,107 个请求</small><small>≤ 50 ms/token</small><div class="metric-status"><span class="status status-pass">达标</span></div></td>
+    <td><span class="status status-fail">未达标</span></td></tr><tr>
+    <th scope="row">021SFM-236B-Thinking</th>
+    <td><strong>99.97%</strong><small>18,978 / 18,983 条</small><small>5xx 5 条</small><div class="metric-status"><span class="status status-pass">达标</span></div></td>
+    <td><strong>94.87%</strong><small>8,124 / 8,563 个请求</small><small>≤ 5 s</small><div class="metric-status"><span class="status status-fail">未达标</span></div></td>
+    <td><strong>91.78%</strong><small>7,583 / 8,262 个请求</small><small>≤ 50 ms/token</small><div class="metric-status"><span class="status status-fail">未达标</span></div></td>
+    <td><span class="status status-fail">未达标</span></td></tr><tr>
+    <th scope="row">Kimi-K3</th>
+    <td><strong>98.55%</strong><small>14,372 / 14,583 条</small><small>5xx 211 条</small><div class="metric-status"><span class="status status-fail">未达标</span></div></td>
+    <td><strong>70.93%</strong><small>2,642 / 3,725 个请求</small><small>≤ 5 s</small><div class="metric-status"><span class="status status-fail">未达标</span></div></td>
+    <td><strong>97.69%</strong><small>3,596 / 3,681 个请求</small><small>≤ 200 ms/token</small><div class="metric-status"><span class="status status-pass">达标</span></div></td>
+    <td><span class="status status-fail">未达标</span></td></tr><tr>
+    <th scope="row">021SFM-32B-Thinking</th>
+    <td><strong>99.59%</strong><small>241 / 242 条</small><small>5xx 1 条</small><div class="metric-status"><span class="status status-pass">达标</span></div></td>
+    <td><strong>98.75%</strong><small>237 / 240 个请求</small><small>≤ 5 s</small><div class="metric-status"><span class="status status-pass">达标</span></div></td>
+    <td><strong>100.00%</strong><small>240 / 240 个请求</small><small>≤ 50 ms/token</small><div class="metric-status"><span class="status status-pass">达标</span></div></td>
+    <td><span class="status status-pass">达标</span></td></tr></tbody>
+  </table></div>
+  </section>
+  <section aria-labelledby="rate-limit-metrics">
+  <h2 id="rate-limit-metrics">429 响应明细</h2>
+  <div class="table rate-limit-table"><table>
+    <thead><tr><th scope="col">模型</th><th scope="col">429 条目数</th><th scope="col">匹配日志总数</th>
+    <th scope="col" class="http-429">429 比率</th></tr></thead>
+    <tbody><tr><th scope="row">DeepSeek-V4.1-Flash-1017</th><td>2,126</td><td>1,477,932</td><td class="http-429"><strong>0.14%</strong></td></tr><tr><th scope="row">Kimi-K3</th><td>104</td><td>17,691</td><td class="http-429"><strong>0.59%</strong></td></tr><tr><th scope="row">021SFM-236B-Thinking</th><td>13</td><td>19,301</td><td class="http-429"><strong>0.07%</strong></td></tr><tr><th scope="row">GLM-5.3</th><td>8</td><td>25,803</td><td class="http-429"><strong>0.03%</strong></td></tr><tr><th scope="row">DeepSeek-V4-Flash-0731</th><td>7</td><td>114,030</td><td class="http-429"><strong>0.01%</strong></td></tr></tbody>
+  </table></div>
+  </section>
+  <section class="notes" aria-labelledby="report-method">
+  <h2 id="report-method">统计口径</h2>
+  <ul>
+    <li>统计七个模型的 Chat Completions 和 Messages POST 请求，匹配模型路由的 zero2x 请求也计入。模型按匹配的网关日志条目数从多到少排列。</li>
+    <li>TTFT 有效请求为具有有效首段计时的网关流式请求。TTFT 采用首次流式响应体回调耗时。</li>
+    <li>TPOT 有效请求为 HTTP 2xx、无网关异常标记、有有效首段和流关闭计时、且至少输出两个 Token 的流式请求。TPOT 将流关闭耗时减去首段耗时，再除以输出 Token 数减一。总耗时可能包含尾部 usage 和结束帧。</li>
+    <li>两项延迟按外部请求 ID 去重。缺少对应指标所需的有效计时或 Token 数据的请求，从该指标的分子和分母中排除。无有效样本时，该指标暂无法判定。</li>
+    <li>请求可用率为 1 减去全天 5xx 条目数除以有效请求条目数。有效请求取 2xx、3xx、5xx，排除 4xx 和状态码 0 等未归类记录。429 比率为 429 条目数除以全部匹配网关日志条目数。</li>
+  </ul>
+  </section>
+  <details><summary>展开取数审计</summary>
+  <div class="table"><table>
+    <thead><tr><th scope="col">模型</th><th scope="col">匹配日志</th><th scope="col">去重可归类请求</th>
+    <th scope="col">流式</th><th scope="col">非流式</th><th scope="col">未识别类型</th><th scope="col">重复 ID 条目</th><th scope="col">缺 ID / 冲突 ID</th>
+    <th scope="col">候选首输出 / 末输出 / 终态字段</th><th scope="col">TTFT / TPOT 缺数</th></tr></thead>
+    <tbody><tr><th scope="row">DeepSeek-V4.1-Flash-1017</th>
+    <td>1,477,932</td><td>1,477,932</td>
+    <td>21,711</td><td>1,453,448</td>
+    <td>2,773</td>
+    <td>0</td>
+    <td>0 / 0</td>
+    <td>0 / 0 / 0</td>
+    <td>0 / 0</td>
+    </tr><tr><th scope="row">DeepSeek-V4-Flash-0731</th>
+    <td>114,030</td><td>114,030</td>
+    <td>2,094</td><td>109,304</td>
+    <td>2,632</td>
+    <td>0</td>
+    <td>0 / 0</td>
+    <td>0 / 0 / 0</td>
+    <td>0 / 0</td>
+    </tr><tr><th scope="row">021SFM-236B-Instruct</th>
+    <td>31,742</td><td>31,742</td>
+    <td>1,491</td><td>29,410</td>
+    <td>841</td>
+    <td>0</td>
+    <td>0 / 0</td>
+    <td>0 / 0 / 0</td>
+    <td>0 / 0</td>
+    </tr><tr><th scope="row">GLM-5.3</th>
+    <td>25,803</td><td>25,803</td>
+    <td>3,155</td><td>18,764</td>
+    <td>3,884</td>
+    <td>0</td>
+    <td>0 / 0</td>
+    <td>0 / 0 / 0</td>
+    <td>0 / 26</td>
+    </tr><tr><th scope="row">021SFM-236B-Thinking</th>
+    <td>19,301</td><td>19,301</td>
+    <td>8,563</td><td>10,354</td>
+    <td>384</td>
+    <td>0</td>
+    <td>0 / 0</td>
+    <td>0 / 0 / 0</td>
+    <td>0 / 0</td>
+    </tr><tr><th scope="row">Kimi-K3</th>
+    <td>17,691</td><td>17,691</td>
+    <td>3,725</td><td>10,617</td>
+    <td>3,349</td>
+    <td>0</td>
+    <td>0 / 0</td>
+    <td>0 / 0 / 0</td>
+    <td>0 / 0</td>
+    </tr><tr><th scope="row">021SFM-32B-Thinking</th>
+    <td>242</td><td>242</td>
+    <td>240</td><td>1</td>
+    <td>1</td>
+    <td>0</td>
+    <td>0 / 0</td>
+    <td>0 / 0 / 0</td>
+    <td>0 / 0</td>
+    </tr></tbody>
+  </table></div></details>
+</main>
+<script id="report-data" type="application/json">
+{
+  "business_date": "2026-11-27",
+  "start": "2026-11-27T00:00:00+08:00",
+  "end": "2026-11-28T00:00:00+08:00",
+  "generated_at": "2026-11-28T08:06:47+08:00",
+  "gateway_key_exclusion_applied": false,
+  "loki_pages": 348,
+  "rows": [
+    {
+      "model": "DeepSeek-V4.1-Flash-1017",
+      "route": "litellm-service-deepseek-v4-1-flash",
+      "logs": {
+        "entries": 1477932,
+        "unique_unambiguous_requests": 1477932,
+        "non_stream_requests": 1453448,
+        "unknown_response_type": 2773,
+        "stream_requests": 21711
+      },
+      "http_status": {
+        "200": 683911,
+        "401": 788662,
+        "429": 2126,
+        "0": 2689,
+        "503": 451,
+        "400": 45,
+        "500": 45,
+        "403": 2,
+        "504": 1
+      },
+      "ttft_estimate": {
+        "denominator": 21711,
+        "within_threshold": 20804,
+        "ratio": 0.9582239417806642
+      },
+      "tpot_estimate": {
+        "denominator": 21629,
+        "within_threshold": 21583,
+        "excluded_under_two_tokens": 82,
+        "ratio": 0.9978732257617088
+      },
+      "strict_timing_fields": {
+        "first_valid": 0,
+        "last_valid": 0,
+        "explicit_terminal_field": 0
+      },
+      "sla": {
+        "request_availability_target": 0.995,
+        "ttft_target_proportion": 0.95,
+        "ttft_threshold_ms": 5000,
+        "tpot_target_proportion": 0.95,
+        "tpot_threshold_ms_per_token": 50,
+        "ttft_proportion": 0.9582239417806642,
+        "tpot_proportion": 0.9978732257617088,
+        "metrics": {
+          "request_availability": {
+            "status": "达标",
+            "reason": null
+          },
+          "ttft": {
+            "status": "达标",
+            "reason": null
+          },
+          "tpot": {
+            "status": "达标",
+            "reason": null
+          }
+        },
+        "status": "达标"
+      },
+      "http_2xx": {
+        "numerator": 683911,
+        "denominator": 1477932,
+        "ratio": 0.46274862442927006
+      },
+      "request_availability": {
+        "numerator": 683911,
+        "denominator": 684408,
+        "failures_5xx": 497,
+        "ratio": 0.999273824969901
+      }
+    },
+    {
+      "model": "DeepSeek-V4-Flash-0731",
+      "route": "litellm-service-deepseek-v4-flash",
+      "logs": {
+        "entries": 114030,
+        "unique_unambiguous_requests": 114030,
+        "non_stream_requests": 109304,
+        "stream_requests": 2094,
+        "unknown_response_type": 2632
+      },
+      "http_status": {
+        "200": 25225,
+        "401": 86221,
+        "0": 2559,
+        "503": 15,
+        "500": 1,
+        "400": 2,
+        "429": 7
+      },
+      "ttft_estimate": {
+        "denominator": 2094,
+        "within_threshold": 1801,
+        "ratio": 0.8600764087870105
+      },
+      "tpot_estimate": {
+        "denominator": 1953,
+        "within_threshold": 1882,
+        "excluded_under_two_tokens": 141,
+        "ratio": 0.9636456733230927
+      },
+      "strict_timing_fields": {
+        "first_valid": 0,
+        "last_valid": 0,
+        "explicit_terminal_field": 0
+      },
+      "sla": {
+        "request_availability_target": 0.995,
+        "ttft_target_proportion": 0.95,
+        "ttft_threshold_ms": 5000,
+        "tpot_target_proportion": 0.95,
+        "tpot_threshold_ms_per_token": 50,
+        "ttft_proportion": 0.8600764087870105,
+        "tpot_proportion": 0.9636456733230927,
+        "metrics": {
+          "request_availability": {
+            "status": "达标",
+            "reason": null
+          },
+          "ttft": {
+            "status": "未达标",
+            "reason": null
+          },
+          "tpot": {
+            "status": "达标",
+            "reason": null
+          }
+        },
+        "status": "未达标"
+      },
+      "http_2xx": {
+        "numerator": 25225,
+        "denominator": 114030,
+        "ratio": 0.2212137156888538
+      },
+      "request_availability": {
+        "numerator": 25225,
+        "denominator": 25241,
+        "failures_5xx": 16,
+        "ratio": 0.9993661106929203
+      }
+    },
+    {
+      "model": "021SFM-236B-Instruct",
+      "route": "litellm-service-021sfm-236b-instruct",
+      "logs": {
+        "entries": 31742,
+        "unique_unambiguous_requests": 31742,
+        "non_stream_requests": 29410,
+        "stream_requests": 1491,
+        "unknown_response_type": 841
+      },
+      "http_status": {
+        "200": 31059,
+        "0": 667,
+        "503": 9,
+        "400": 7
+      },
+      "ttft_estimate": {
+        "denominator": 1491,
+        "within_threshold": 1429,
+        "ratio": 0.9584171696847753
+      },
+      "tpot_estimate": {
+        "denominator": 1490,
+        "within_threshold": 1467,
+        "excluded_under_two_tokens": 1,
+        "ratio": 0.9845637583892617
+      },
+      "strict_timing_fields": {
+        "first_valid": 0,
+        "last_valid": 0,
+        "explicit_terminal_field": 0
+      },
+      "sla": {
+        "request_availability_target": 0.995,
+        "ttft_target_proportion": 0.95,
+        "ttft_threshold_ms": 5000,
+        "tpot_target_proportion": 0.95,
+        "tpot_threshold_ms_per_token": 50,
+        "ttft_proportion": 0.9584171696847753,
+        "tpot_proportion": 0.9845637583892617,
+        "metrics": {
+          "request_availability": {
+            "status": "达标",
+            "reason": null
+          },
+          "ttft": {
+            "status": "达标",
+            "reason": null
+          },
+          "tpot": {
+            "status": "达标",
+            "reason": null
+          }
+        },
+        "status": "达标"
+      },
+      "http_2xx": {
+        "numerator": 31059,
+        "denominator": 31742,
+        "ratio": 0.9784827673114486
+      },
+      "request_availability": {
+        "numerator": 31059,
+        "denominator": 31068,
+        "failures_5xx": 9,
+        "ratio": 0.9997103128621089
+      }
+    },
+    {
+      "model": "GLM-5.3",
+      "route": "litellm-service-glm-5-3",
+      "logs": {
+        "entries": 25803,
+        "unique_unambiguous_requests": 25803,
+        "non_stream_requests": 18764,
+        "unknown_response_type": 3884,
+        "stream_requests": 3155
+      },
+      "http_status": {
+        "200": 21380,
+        "0": 3866,
+        "504": 144,
+        "503": 8,
+        "429": 8,
+        "400": 397
+      },
+      "ttft_estimate": {
+        "denominator": 3155,
+        "within_threshold": 2168,
+        "ratio": 0.68716323296355
+      },
+      "tpot_estimate": {
+        "denominator": 3107,
+        "within_threshold": 3099,
+        "excluded_under_two_tokens": 22,
+        "unmeasurable": 26,
+        "ratio": 0.9974251689732861
+      },
+      "strict_timing_fields": {
+        "first_valid": 0,
+        "last_valid": 0,
+        "explicit_terminal_field": 0
+      },
+      "sla": {
+        "request_availability_target": 0.995,
+        "ttft_target_proportion": 0.95,
+        "ttft_threshold_ms": 5000,
+        "tpot_target_proportion": 0.95,
+        "tpot_threshold_ms_per_token": 50,
+        "ttft_proportion": 0.68716323296355,
+        "tpot_proportion": 0.9974251689732861,
+        "metrics": {
+          "request_availability": {
+            "status": "未达标",
+            "reason": null
+          },
+          "ttft": {
+            "status": "未达标",
+            "reason": null
+          },
+          "tpot": {
+            "status": "达标",
+            "reason": null
+          }
+        },
+        "status": "未达标"
+      },
+      "http_2xx": {
+        "numerator": 21380,
+        "denominator": 25803,
+        "ratio": 0.8285858233538735
+      },
+      "request_availability": {
+        "numerator": 21380,
+        "denominator": 21532,
+        "failures_5xx": 152,
+        "ratio": 0.9929407393646665
+      }
+    },
+    {
+      "model": "021SFM-236B-Thinking",
+      "route": "litellm-service-021sfm-236b-thinking",
+      "logs": {
+        "entries": 19301,
+        "unique_unambiguous_requests": 19301,
+        "stream_requests": 8563,
+        "non_stream_requests": 10354,
+        "unknown_response_type": 384
+      },
+      "http_status": {
+        "200": 18978,
+        "401": 24,
+        "400": 1,
+        "503": 5,
+        "0": 280,
+        "429": 13
+      },
+      "ttft_estimate": {
+        "denominator": 8563,
+        "within_threshold": 8124,
+        "ratio": 0.9487329207053603
+      },
+      "tpot_estimate": {
+        "denominator": 8262,
+        "within_threshold": 7583,
+        "excluded_under_two_tokens": 301,
+        "ratio": 0.9178165093197773
+      },
+      "strict_timing_fields": {
+        "first_valid": 0,
+        "last_valid": 0,
+        "explicit_terminal_field": 0
+      },
+      "sla": {
+        "request_availability_target": 0.995,
+        "ttft_target_proportion": 0.95,
+        "ttft_threshold_ms": 5000,
+        "tpot_target_proportion": 0.95,
+        "tpot_threshold_ms_per_token": 50,
+        "ttft_proportion": 0.9487329207053603,
+        "tpot_proportion": 0.9178165093197773,
+        "metrics": {
+          "request_availability": {
+            "status": "达标",
+            "reason": null
+          },
+          "ttft": {
+            "status": "未达标",
+            "reason": null
+          },
+          "tpot": {
+            "status": "未达标",
+            "reason": null
+          }
+        },
+        "status": "未达标"
+      },
+      "http_2xx": {
+        "numerator": 18978,
+        "denominator": 19301,
+        "ratio": 0.983265115797109
+      },
+      "request_availability": {
+        "numerator": 18978,
+        "denominator": 18983,
+        "failures_5xx": 5,
+        "ratio": 0.9997366064373386
+      }
+    },
+    {
+      "model": "Kimi-K3",
+      "route": "litellm-service-kimi-k3",
+      "logs": {
+        "entries": 17691,
+        "unique_unambiguous_requests": 17691,
+        "stream_requests": 3725,
+        "non_stream_requests": 10617,
+        "unknown_response_type": 3349
+      },
+      "http_status": {
+        "200": 14372,
+        "0": 2979,
+        "500": 208,
+        "401": 25,
+        "429": 104,
+        "503": 3
+      },
+      "ttft_estimate": {
+        "denominator": 3725,
+        "within_threshold": 2642,
+        "ratio": 0.709261744966443
+      },
+      "tpot_estimate": {
+        "denominator": 3681,
+        "within_threshold": 3596,
+        "excluded_under_two_tokens": 44,
+        "ratio": 0.9769084487910894
+      },
+      "strict_timing_fields": {
+        "first_valid": 0,
+        "last_valid": 0,
+        "explicit_terminal_field": 0
+      },
+      "sla": {
+        "request_availability_target": 0.995,
+        "ttft_target_proportion": 0.95,
+        "ttft_threshold_ms": 5000,
+        "tpot_target_proportion": 0.95,
+        "tpot_threshold_ms_per_token": 200,
+        "ttft_proportion": 0.709261744966443,
+        "tpot_proportion": 0.9769084487910894,
+        "metrics": {
+          "request_availability": {
+            "status": "未达标",
+            "reason": null
+          },
+          "ttft": {
+            "status": "未达标",
+            "reason": null
+          },
+          "tpot": {
+            "status": "达标",
+            "reason": null
+          }
+        },
+        "status": "未达标"
+      },
+      "http_2xx": {
+        "numerator": 14372,
+        "denominator": 17691,
+        "ratio": 0.8123904810355548
+      },
+      "request_availability": {
+        "numerator": 14372,
+        "denominator": 14583,
+        "failures_5xx": 211,
+        "ratio": 0.9855310978536652
+      }
+    },
+    {
+      "model": "021SFM-32B-Thinking",
+      "route": "021-guarantee-litellm-service-021sfm-32b-thinking",
+      "logs": {
+        "entries": 242,
+        "unique_unambiguous_requests": 242,
+        "stream_requests": 240,
+        "unknown_response_type": 1,
+        "non_stream_requests": 1
+      },
+      "http_status": {
+        "200": 241,
+        "503": 1
+      },
+      "ttft_estimate": {
+        "denominator": 240,
+        "within_threshold": 237,
+        "ratio": 0.9875
+      },
+      "tpot_estimate": {
+        "denominator": 240,
+        "within_threshold": 240,
+        "ratio": 1.0
+      },
+      "strict_timing_fields": {
+        "first_valid": 0,
+        "last_valid": 0,
+        "explicit_terminal_field": 0
+      },
+      "sla": {
+        "request_availability_target": 0.995,
+        "ttft_target_proportion": 0.95,
+        "ttft_threshold_ms": 5000,
+        "tpot_target_proportion": 0.95,
+        "tpot_threshold_ms_per_token": 50,
+        "ttft_proportion": 0.9875,
+        "tpot_proportion": 1.0,
+        "metrics": {
+          "request_availability": {
+            "status": "达标",
+            "reason": null
+          },
+          "ttft": {
+            "status": "达标",
+            "reason": null
+          },
+          "tpot": {
+            "status": "达标",
+            "reason": null
+          }
+        },
+        "status": "达标"
+      },
+      "http_2xx": {
+        "numerator": 241,
+        "denominator": 242,
+        "ratio": 0.9958677685950413
+      },
+      "request_availability": {
+        "numerator": 241,
+        "denominator": 242,
+        "failures_5xx": 1,
+        "ratio": 0.9958677685950413
+      }
+    }
+  ]
+}
+</script>
+</body></html>

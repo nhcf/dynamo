@@ -77,6 +77,8 @@ to it — edit only the canonical copy.
 - `dynamo-interconnect-check` — validate NIXL/UCX/NCCL readiness for disaggregated serving
 - `troubleshoot-dynamo` — diagnose failed or unhealthy deployments
 - `profile-with-nsight-operator` — profile chosen components with Nsight Systems through Nsight Operator and verify every report arrived
+- `sla-daily-report` — generate, retrieve, verify, or publish model-serving SLA reports.
+- `sla-5xx-case` — investigate daily HTTP 5xx failures and record evidence for review.
 
 **Recipe optimization loop** — start from
 [`agent-docs/guides/optimization/optimize-loop.md`](agent-docs/guides/optimization/optimize-loop.md),

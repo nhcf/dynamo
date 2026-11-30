@@ -1,6 +1,13 @@
 ---
 name: sla-5xx-case
 description: 按北京时间自然日调查 Dynamo 科研模型服务的 HTTP 5xx，先归类，再按影响列出最多三项主要原因，写入 daily-report/cases 并交由人工确认。适用于指定日期或模型的 500、502、503、504 归因和 case 沉淀。
+license: Apache-2.0
+metadata:
+  author: Dawn-42
+  tags:
+    - sla
+    - http
+    - incident-analysis
 ---
 
 # 日度 5xx 故障分析与 case
