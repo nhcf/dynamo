@@ -575,7 +575,7 @@ index += section(
 index += section(
     "target-cluster",
     "完整部署目标 / ack-LB97i2CZNR",
-    '<p>用户已确认完整 Dynamo 部署位于独立 kubeconfig 所指集群；maas-dev 是另一个集群的快照。已根据用户提供的 2026-10-28 部署记录补齐 SGLang 1.4.1 混合拓扑，并整理对应 Trace 工作清单。</p><p><a href="../ack-LB97i2CZNR/index.html">查看部署记录与 Trace 接入清单 →</a></p>',
+    '<p>用户已确认完整 Dynamo 部署位于独立 kubeconfig 所指集群；maas-dev 是另一个集群的快照。已根据用户提供的 2026-10-28 部署记录补齐 SGLang 1.4.1 混合拓扑，并整理对应 Trace 工作清单。</p><p><a href="../full-otel-trace/ack-LB97i2CZNR/index.html">查看部署记录与 Trace 接入清单 →</a></p>',
 )
 index += section(
     "planner-topic",
