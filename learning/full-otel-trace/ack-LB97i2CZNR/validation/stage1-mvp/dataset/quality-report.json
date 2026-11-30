@@ -1,0 +1,34 @@
+{
+  "artifacts": {
+    "capture.jsonl.gz": {
+      "bytes": 962,
+      "path": "capture.jsonl.gz",
+      "sha256": "a69ac4bf80dab3be00b6cc9692a4a607850dcc332c6c7b6f506dac26a336a3c8"
+    },
+    "otel-spans.jsonl.gz": {
+      "bytes": 37,
+      "path": "otel-spans.jsonl.gz",
+      "sha256": "7a78251332ecdf469dd76bb0ad810e637156b3c40e40e9a8b68f8d64b8b44e6c"
+    }
+  },
+  "metadata": {
+    "capture_file": "/tmp/dynamo-request-trace.jsonl",
+    "capture_sink": "file",
+    "cluster_context": "kubernetes-admin-c37065475b3804893815ca672b2ed3643",
+    "dgd": "dynamo-qwen38-27b-mixed-demo",
+    "frontend_pod": "dynamo-qwen38-27b-mixed-demo-frontend-86c4f86d95-7c2hn",
+    "image": "10.200.88.53/nhss/dynamo-sglang-runtime:1.4.1-amd64",
+    "namespace": "nhss-job",
+    "request_count_expected": 2
+  },
+  "native_request_count": 2,
+  "otel_join_coverage": 0.0,
+  "otel_joined_request_count": 0,
+  "otel_span_count": 0,
+  "qualifying": true,
+  "reasons": [],
+  "schema_version": "dynamo.optimization.dataset.v1",
+  "trace_block_sizes": [
+    1
+  ]
+}

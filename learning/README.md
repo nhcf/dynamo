@@ -15,7 +15,7 @@
 | SLA 日报 | [指标口径与日报方案](daily-report/report.md)、[日报技能与操作流程](../.agents/skills/sla-daily-report/SKILL.md)、[5xx 案例](daily-report/cases/)、[周报](daily-report/weekly/) |
 | Dynamo 可观测 | [Prometheus 指标指南](tutorials/prometheus-metrics-guide.html)、[HiCache 与 Mooncake 指标](tutorials/kvstore-hicache-metrics.html)、[NHI Grafana 看板](nhi-dashboard/README.md)、[Mooncake Master 看板](mooncake/dashboard/README.md) |
 | 源码教程 | [00–12 章及专题导航](tutorials/index.html) |
-| 模型服务调优 | [详细设计 V0.4](dynamo-observation/model-serving-autotuning-design-v0.1.md)、[Issue 提案](dynamo-observation/model-serving-self-improvement-issue-draft.md)、[ACK Replay 调优方案](dynamo-observation/dynamo-replay-optimization-plan.md) |
+| 模型服务调优 | [Trace Replay 工具与运行指南](dynamo-observation/README.md)、[详细设计 V0.4](dynamo-observation/model-serving-autotuning-design-v0.1.md)、[Issue 提案](dynamo-observation/model-serving-self-improvement-issue-draft.md)、[ACK Replay 调优方案](dynamo-observation/dynamo-replay-optimization-plan.md) |
 
 SLA 日报按日期保存在 `daily-report/YYYY-MM-DD/index.html`。本地[预览首页](index.html)进入完整教程导航。
 

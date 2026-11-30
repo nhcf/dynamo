@@ -1,0 +1,18 @@
+{
+  "status": "success",
+  "runner": "aisimulate",
+  "stack": "dynamo",
+  "completed_requests": 2,
+  "total_input_tokens": 120,
+  "total_output_tokens": 32,
+  "mean_e2e_latency_ms": 16.0,
+  "request_throughput_rps": 1.4184397163120568,
+  "capture_sha256": "a69ac4bf80dab3be00b6cc9692a4a607850dcc332c6c7b6f506dac26a336a3c8",
+  "prediction_sha256": "a6633219cd94fad1e8a11925a437f46bd4a0572e0cc27e522c897de902c6f10e",
+  "environment": {
+    "cluster": "ack-LB97i2CZNR",
+    "image": "harbor.zhejianglab.com/zjnc-tech/dynamo-planner:1.6.1",
+    "model_config": "synthetic local Llama config",
+    "timing": "fixed prefill=1ms decode=1ms"
+  }
+}

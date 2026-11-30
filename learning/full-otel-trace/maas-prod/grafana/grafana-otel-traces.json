@@ -18,6 +18,30 @@
   "templating": {
     "list": [
       {
+        "name": "cluster_id",
+        "label": "集群",
+        "type": "custom",
+        "query": "maas-prod,v5000_prod_ack01",
+        "includeAll": false,
+        "multi": false,
+        "current": {
+          "text": "maas-prod",
+          "value": "maas-prod"
+        },
+        "options": [
+          {
+            "text": "maas-prod",
+            "value": "maas-prod",
+            "selected": true
+          },
+          {
+            "text": "v5000_prod_ack01",
+            "value": "v5000_prod_ack01",
+            "selected": false
+          }
+        ]
+      },
+      {
         "name": "trace_id",
         "label": "Trace ID",
         "type": "textbox",
@@ -64,7 +88,7 @@
           },
           "editorType": "sql",
           "format": 1,
-          "rawSql": "WITH\n    trimBoth(${request_id:sqlstring}) AS wanted_request_id,\n    if(service_name = 'higress-gateway.higress-system' AND kind = 2,\n       JSONExtractString(attributes, 'guid:x-request-id'), '') AS gateway_request_id\nSELECT\n    min(start_time) AS time,\n    trace_id,\n    if(empty(wanted_request_id),\n       anyIf(gateway_request_id, notEmpty(gateway_request_id)),\n       wanted_request_id) AS request_id,\n    argMin(service_name, tuple(parent_span_id != '', start_time, span_id)) AS entry_service,\n    argMin(name, tuple(parent_span_id != '', start_time, span_id)) AS entry_operation,\n    (max(end_time_unix_nano) - min(start_time_unix_nano)) / 1000000. AS trace_window_ms,\n    uniqExact(span_id) AS spans,\n    uniqExactIf(span_id, status_code = 2) AS error_spans,\n    arrayStringConcat(arraySort(groupUniqArray(service_name)), ', ') AS services\nFROM llm_observability.llm_traces_otlp_kafka_v1_all\nWHERE cluster_id = 'maas-prod' AND is_valid = 1\n  AND $__timeFilter_ms(start_time)\nGROUP BY trace_id\nHAVING empty(wanted_request_id) OR countIf(gateway_request_id = wanted_request_id) > 0\nORDER BY time DESC\nLIMIT 100",
+          "rawSql": "WITH\n    trimBoth(${request_id:sqlstring}) AS wanted_request_id,\n    if(service_name = 'higress-gateway.higress-system' AND kind = 2,\n       JSONExtractString(attributes, 'guid:x-request-id'), '') AS gateway_request_id\nSELECT\n    min(start_time) AS time,\n    trace_id,\n    if(empty(wanted_request_id),\n       anyIf(gateway_request_id, notEmpty(gateway_request_id)),\n       wanted_request_id) AS request_id,\n    argMin(service_name, tuple(parent_span_id != '', start_time, span_id)) AS entry_service,\n    argMin(name, tuple(parent_span_id != '', start_time, span_id)) AS entry_operation,\n    (max(end_time_unix_nano) - min(start_time_unix_nano)) / 1000000. AS trace_window_ms,\n    uniqExact(span_id) AS spans,\n    uniqExactIf(span_id, status_code = 2) AS error_spans,\n    arrayStringConcat(arraySort(groupUniqArray(service_name)), ', ') AS services\nFROM llm_observability.llm_traces_otlp_kafka_v1_all\nWHERE cluster_id = ${cluster_id:sqlstring} AND is_valid = 1\n  AND $__timeFilter_ms(start_time)\nGROUP BY trace_id\nHAVING empty(wanted_request_id) OR countIf(gateway_request_id = wanted_request_id) > 0\nORDER BY time DESC\nLIMIT 100",
           "queryType": "sql"
         }
       ],
@@ -85,7 +109,7 @@
                 "value": [
                   {
                     "title": "在本页查看链路",
-                    "url": "?var-request_id=${request_id:percentencode}&var-trace_id=${__value.raw}&${__url_time_range}"
+                    "url": "?var-cluster_id=${cluster_id:percentencode}&var-request_id=${request_id:percentencode}&var-trace_id=${__value.raw}&${__url_time_range}"
                   }
                 ]
               }
@@ -130,7 +154,7 @@
           },
           "editorType": "sql",
           "format": 3,
-          "rawSql": "SELECT\n    trace_id AS traceID,\n    span_id AS spanID,\n    parent_span_id AS parentSpanID,\n    service_name AS serviceName,\n    name AS operationName,\n    toUnixTimestamp64Nano(start_time) / 1000000. AS startTime,\n    ifNull(duration_ms, 0.) AS duration,\n    kind,\n    status_code AS statusCode\nFROM (\n    SELECT trace_id, span_id, parent_span_id, service_name, name, start_time, duration_ms, kind, status_code\n    FROM (\n        SELECT trace_id, span_id, parent_span_id, service_name, name, start_time, duration_ms, kind, status_code\n        FROM llm_observability.llm_traces_otlp_kafka_v1_all\n        WHERE cluster_id = 'maas-prod'\n          AND is_valid = 1\n          AND trace_id = lowerUTF8(${trace_id:sqlstring})\n        ORDER BY span_id, ingested_at DESC, kafka_partition DESC, kafka_offset DESC,\n                 resource_index DESC, scope_index DESC, span_index DESC\n        LIMIT 1 BY span_id\n    )\n    ORDER BY start_time, span_id\n    LIMIT 1000\n)\nORDER BY startTime, spanID",
+          "rawSql": "SELECT\n    trace_id AS traceID,\n    span_id AS spanID,\n    parent_span_id AS parentSpanID,\n    service_name AS serviceName,\n    name AS operationName,\n    toUnixTimestamp64Nano(start_time) / 1000000. AS startTime,\n    ifNull(duration_ms, 0.) AS duration,\n    kind,\n    status_code AS statusCode\nFROM (\n    SELECT trace_id, span_id, parent_span_id, service_name, name, start_time, duration_ms, kind, status_code\n    FROM (\n        SELECT trace_id, span_id, parent_span_id, service_name, name, start_time, duration_ms, kind, status_code\n        FROM llm_observability.llm_traces_otlp_kafka_v1_all\n        WHERE cluster_id = ${cluster_id:sqlstring}\n          AND is_valid = 1\n          AND trace_id = lowerUTF8(${trace_id:sqlstring})\n        ORDER BY span_id, ingested_at DESC, kafka_partition DESC, kafka_offset DESC,\n                 resource_index DESC, scope_index DESC, span_index DESC\n        LIMIT 1 BY span_id\n    )\n    ORDER BY start_time, span_id\n    LIMIT 1000\n)\nORDER BY startTime, spanID",
           "queryType": "sql"
         }
       ],
@@ -164,7 +188,7 @@
           },
           "editorType": "sql",
           "format": 1,
-          "rawSql": "WITH spans AS (\n    SELECT span_id, parent_span_id, service_name, name, start_time, duration_ms, status_code\n    FROM (\n        SELECT span_id, parent_span_id, service_name, name, start_time, duration_ms, status_code\n        FROM llm_observability.llm_traces_otlp_kafka_v1_all\n        WHERE cluster_id = 'maas-prod'\n          AND is_valid = 1\n          AND trace_id = lowerUTF8(${trace_id:sqlstring})\n        ORDER BY span_id, ingested_at DESC, kafka_partition DESC, kafka_offset DESC,\n                 resource_index DESC, scope_index DESC, span_index DESC\n        LIMIT 1 BY span_id\n    )\n    ORDER BY start_time, span_id\n    LIMIT 200\n), parent_index AS (\n    SELECT mapFromArrays(groupArray(span_id), groupArray(parent_span_id)) AS parents\n    FROM spans\n), positioned_spans AS (\n    SELECT spans.*,\n           arrayFold(\n               (state, step) -> if(\n                   mapContains(parents, parents[state.1]),\n                   (parents[state.1], state.2 + toUInt64(1)),\n                   state\n               ),\n               range(length(mapKeys(parents))),\n               (span_id, toUInt64(0))\n           ).2 AS depth\n    FROM spans CROSS JOIN parent_index\n)\nSELECT\n    span_id AS id,\n    name AS title,\n    service_name AS subtitle,\n    concat(toString(round(ifNull(duration_ms, 0.), 2)), ' ms') AS mainstat,\n    if(status_code = 2, '#E02F44', '#3274D9') AS color,\n    parent_span_id AS detail__parent_span_id,\n    toFloat64(depth) * 195 AS fixedX,\n    (toFloat64(row_number() OVER (PARTITION BY depth ORDER BY start_time, span_id))\n        - (toFloat64(count() OVER (PARTITION BY depth)) + 1) / 2) * 91 AS fixedY\nFROM positioned_spans\n-- Preserve frame fields when ClickHouse returns zero rows.\nUNION ALL\nSELECT '__grafana_schema_only__', '', '', '', '', '', toFloat64(0), toFloat64(0)",
+          "rawSql": "WITH spans AS (\n    SELECT span_id, parent_span_id, service_name, name, start_time, duration_ms, status_code\n    FROM (\n        SELECT span_id, parent_span_id, service_name, name, start_time, duration_ms, status_code\n        FROM llm_observability.llm_traces_otlp_kafka_v1_all\n        WHERE cluster_id = ${cluster_id:sqlstring}\n          AND is_valid = 1\n          AND trace_id = lowerUTF8(${trace_id:sqlstring})\n        ORDER BY span_id, ingested_at DESC, kafka_partition DESC, kafka_offset DESC,\n                 resource_index DESC, scope_index DESC, span_index DESC\n        LIMIT 1 BY span_id\n    )\n    ORDER BY start_time, span_id\n    LIMIT 200\n), parent_index AS (\n    SELECT mapFromArrays(groupArray(span_id), groupArray(parent_span_id)) AS parents\n    FROM spans\n), positioned_spans AS (\n    SELECT spans.*,\n           arrayFold(\n               (state, step) -> if(\n                   mapContains(parents, parents[state.1]),\n                   (parents[state.1], state.2 + toUInt64(1)),\n                   state\n               ),\n               range(length(mapKeys(parents))),\n               (span_id, toUInt64(0))\n           ).2 AS depth\n    FROM spans CROSS JOIN parent_index\n)\nSELECT\n    span_id AS id,\n    name AS title,\n    service_name AS subtitle,\n    concat(toString(round(ifNull(duration_ms, 0.), 2)), ' ms') AS mainstat,\n    if(status_code = 2, '#E02F44', '#3274D9') AS color,\n    parent_span_id AS detail__parent_span_id,\n    toFloat64(depth) * 195 AS fixedX,\n    (toFloat64(row_number() OVER (PARTITION BY depth ORDER BY start_time, span_id))\n        - (toFloat64(count() OVER (PARTITION BY depth)) + 1) / 2) * 91 AS fixedY\nFROM positioned_spans\n-- Preserve frame fields when ClickHouse returns zero rows.\nUNION ALL\nSELECT '__grafana_schema_only__', '', '', '', '', '', toFloat64(0), toFloat64(0)",
           "queryType": "sql"
         },
         {
@@ -175,7 +199,7 @@
           },
           "editorType": "sql",
           "format": 1,
-          "rawSql": "WITH spans AS (\n    SELECT span_id, parent_span_id, service_name, name, start_time, duration_ms, status_code\n    FROM (\n        SELECT span_id, parent_span_id, service_name, name, start_time, duration_ms, status_code\n        FROM llm_observability.llm_traces_otlp_kafka_v1_all\n        WHERE cluster_id = 'maas-prod'\n          AND is_valid = 1\n          AND trace_id = lowerUTF8(${trace_id:sqlstring})\n        ORDER BY span_id, ingested_at DESC, kafka_partition DESC, kafka_offset DESC,\n                 resource_index DESC, scope_index DESC, span_index DESC\n        LIMIT 1 BY span_id\n    )\n    ORDER BY start_time, span_id\n    LIMIT 200\n)\nSELECT\n    concat(p.span_id, '/', c.span_id) AS id,\n    p.span_id AS source,\n    c.span_id AS target\nFROM spans AS c\nGLOBAL INNER JOIN spans AS p ON c.parent_span_id = p.span_id\nWHERE c.parent_span_id != '' AND c.span_id != p.span_id\n-- Preserve frame fields when ClickHouse returns zero rows.\nUNION ALL\nSELECT '__grafana_schema_only__', '', ''",
+          "rawSql": "WITH spans AS (\n    SELECT span_id, parent_span_id, service_name, name, start_time, duration_ms, status_code\n    FROM (\n        SELECT span_id, parent_span_id, service_name, name, start_time, duration_ms, status_code\n        FROM llm_observability.llm_traces_otlp_kafka_v1_all\n        WHERE cluster_id = ${cluster_id:sqlstring}\n          AND is_valid = 1\n          AND trace_id = lowerUTF8(${trace_id:sqlstring})\n        ORDER BY span_id, ingested_at DESC, kafka_partition DESC, kafka_offset DESC,\n                 resource_index DESC, scope_index DESC, span_index DESC\n        LIMIT 1 BY span_id\n    )\n    ORDER BY start_time, span_id\n    LIMIT 200\n)\nSELECT\n    concat(p.span_id, '/', c.span_id) AS id,\n    p.span_id AS source,\n    c.span_id AS target\nFROM spans AS c\nGLOBAL INNER JOIN spans AS p ON c.parent_span_id = p.span_id\nWHERE c.parent_span_id != '' AND c.span_id != p.span_id\n-- Preserve frame fields when ClickHouse returns zero rows.\nUNION ALL\nSELECT '__grafana_schema_only__', '', ''",
           "queryType": "sql"
         }
       ],

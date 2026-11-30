@@ -1,0 +1,10 @@
+{
+  "cluster_context": "kubernetes-admin-c37065475b3804893815ca672b2ed3643",
+  "namespace": "nhss-job",
+  "dgd": "dynamo-qwen38-27b-mixed-demo",
+  "frontend_pod": "dynamo-qwen38-27b-mixed-demo-frontend-86c4f86d95-7c2hn",
+  "image": "10.200.88.53/nhss/dynamo-sglang-runtime:1.4.1-amd64",
+  "capture_sink": "file",
+  "capture_file": "/tmp/dynamo-request-trace.jsonl",
+  "request_count_expected": 2
+}

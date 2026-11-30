@@ -1,0 +1,24 @@
+traffic:
+  source:
+    type: trace
+    format: dynamo
+    paths:
+      - /staging/datasets/stage1-mvp/capture.jsonl.gz
+  load:
+    type: trace_timestamps
+    speedup: 1.0
+engine:
+  mode: aggregated
+  model: Qwen3.8-27B
+  hardware: h200_sxm
+  backend: sglang
+  context_length: max
+  workers:
+    aggregated:
+      parallelism: {replicas: 1, tensor: 1, pipeline: 1, attention_data: 1, moe_tensor: 1, moe_expert: 1}
+      scheduler: {max_batched_tokens: 8192, max_sequences: 256}
+      kv_cache: {block_size: 1, prefix_caching: true, capacity: {type: default, memory_fraction: 0.9}}
+      timing: {type: default}
+router:
+  policy: round_robin
+planner: {policy: disabled}

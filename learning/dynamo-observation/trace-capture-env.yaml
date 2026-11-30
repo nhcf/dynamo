@@ -1,0 +1,23 @@
+# Apply this environment fragment to the optimization test DGD after validating
+# image feature support and object-store credentials. Stage 1 uses native
+# request_end JSONL as the replay authority. OTel remains a separate signal.
+env:
+  - name: DYN_REQUEST_TRACE
+    value: "1"
+  - name: DYN_REQUEST_TRACE_RECORDS
+    value: request_end
+  - name: DYN_REQUEST_TRACE_SINKS
+    value: s3
+  - name: DYN_REQUEST_TRACE_S3_BUCKET
+    valueFrom:
+      secretKeyRef: {name: request-trace-store, key: bucket}
+  - name: DYN_REQUEST_TRACE_S3_PREFIX
+    value: optimization/dynamo-trace-demo-mixed
+  - name: OTEL_EXPORT_ENABLED
+    value: "true"
+  - name: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
+    value: http://otel-collector.nhi.svc.cluster.local:4317
+  - name: OTEL_EXPORTER_OTLP_PROTOCOL
+    value: grpc
+  - name: OTEL_SERVICE_NAME
+    value: dynamo-trace-demo-mixed-frontend

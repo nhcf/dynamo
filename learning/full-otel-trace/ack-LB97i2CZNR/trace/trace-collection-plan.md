@@ -221,9 +221,13 @@ provider.shutdown()
 **副作用**：向 `llm_observability.llm_traces_otlp` 写入 1 条 `service.name=dynamo-trace-probe` 的测试记录。
 可识别、可事后按该 service.name 删除。**这一步需要你点头，因为它确实写了生产库。**
 
-### 阶段 1：只开 Frontend（本次拟执行）
+### 阶段 1：Frontend 原生 request trace JSONL 收集（本次目标）
 
-- **改动**：仅 Frontend component 的 `containers[0].env` 追加 §4.2 的 5 条
+- **改动**：仅 Frontend component 的 `containers[0].env` 增加原生 request trace 配置，并保留 OTel 配置作为可选关联信号
+- **原生 trace 配置**：`DYN_REQUEST_TRACE=1`、`DYN_REQUEST_TRACE_RECORDS=request_end`、`DYN_REQUEST_TRACE_SINKS=s3`、测试 bucket 和 prefix
+- **前置检查**：确认 1.4.1 镜像编译了 `request-trace-s3`，确认 Frontend Pod identity 对测试 bucket 有写入和读取权限
+- **交付物**：可下载的 JSONL.GZ、`capture.jsonl.gz`、`quality-report.json`、`dataset-manifest.json` 和部署元数据
+- **范围边界**：本阶段不承诺 Worker 或 SGLang span 完整性；OTel span 不作为 replay 输入
 - **影响**：Frontend Deployment 滚动更新。`maxSurge=1 / maxUnavailable=0` + readiness `/health`
   → **先起新 Pod 并等 Ready，再删旧 Pod，服务不中断**
 - **预计耗时**：< 60s（CPU-only，无模型加载）
@@ -255,7 +259,10 @@ provider.shutdown()
 # 新 Pod 内确认 env 已注入
 kubectl -n nhss-job exec deploy/dynamo-qwen38-27b-mixed-demo-frontend -- \
   sh -c 'tr "\0" "\n" < /proc/1/environ | grep ^OTEL_'
-# 启动日志应出现 "OpenTelemetry OTLP export enabled (traces and logs)"
+# 原生 sink 初始化成功
+kubectl -n nhss-job logs deploy/dynamo-qwen38-27b-mixed-demo-frontend | \
+  grep 'Request trace sinks ready'
+# 若使用 OTel，启动日志还应出现 exporter enabled
 ```
 
 ### 6.2 发一条带 traceparent 的请求
@@ -294,6 +301,25 @@ curl -s http://127.0.0.1:18888/metrics | grep -E 'otelcol_(receiver_accepted_spa
 | `otelcol_exporter_queue_size{data_type="traces"}` | 积压 | 回落到 0 |
 
 **这一组数字能直接定位断点在第一段（Pod→Collector）还是第二段（Collector→Vector）。**
+
+### 6.4 确认原生 JSONL 可冻结
+
+阶段 1 的输出见[验证证据](../validation/stage1-mvp/)。
+
+从测试 bucket 下载本次请求窗口产生的 JSONL.GZ，并执行：
+
+```bash
+python3 learning/dynamo-observation/trace_pipeline.py build \
+  --native /staging/request-trace/*.jsonl.gz \
+  --output /staging/datasets/stage1-<run-id> \
+  --metadata /staging/deployment-metadata.json
+```
+
+通过条件是 `quality-report.json` 中 `qualifying=true`，且每条 `request_end`
+都包含 `request_id`、`request_received_ms`、`output_tokens` 和完整的
+`request.replay` 字段。随后必须用生成的 `capture.jsonl.gz` 执行选定的
+AISimulate replay，并保存 replay 输出及其 SHA-256。仅 Collector counter
+有增长不能判定原生 request trace 收集成功。
 
 **辅手段**
 
