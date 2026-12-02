@@ -38,7 +38,11 @@ try:
         raise ImportError("CUDA is not available.")
     DEVICE = "cuda"
     logger.info("Using cupy for array operations (GPU mode).")
-except ImportError as e:
+except (ImportError, RuntimeError) as e:
+    # CUDARuntimeError derives from RuntimeError, not ImportError: on hosts without
+    # a usable CUDA device (e.g. non-NVIDIA accelerators such as Kunlun XPU) the
+    # availability probe raises instead of returning False, and catching only
+    # ImportError let that exception escape at import time.
     logger.warning(f"Failed to import cupy, falling back to numpy: {e}.")
     import numpy as array_module
 
