@@ -391,9 +391,16 @@ def sglang_has_wide_mm_pad_values() -> bool:
     try:
         # Deferred: schedule_batch imports torch and other SGLang runtime modules.
         from sglang.srt.managers.schedule_batch import MultimodalDataItem
-    except ImportError:
+    except (ImportError, AttributeError, TypeError):
         return False
-    return "pad_values" in MultimodalDataItem.__struct_fields__
+    # ``__struct_fields__`` only exists on msgspec.Struct. Builds that expose
+    # MultimodalDataItem as a plain/dataclass/attrs object predate the wide
+    # format, so a missing attribute is a negative answer, not an error: this
+    # probe runs on the worker init path and must never fail startup.
+    struct_fields = getattr(MultimodalDataItem, "__struct_fields__", None)
+    if not isinstance(struct_fields, (tuple, list)):
+        return False
+    return "pad_values" in struct_fields
 
 
 def sglang_uses_engine_owned_mm_identity(mm_processor: Any = None) -> bool:

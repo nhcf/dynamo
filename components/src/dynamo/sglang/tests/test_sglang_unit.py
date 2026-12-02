@@ -1334,6 +1334,68 @@ def test_mm_identity_and_pad_format_capabilities(monkeypatch, wide_schema):
     assert sglang_has_wide_mm_pad_values() is wide_schema
 
 
+def test_mm_pad_probe_tolerates_non_struct_multimodal_data_item(monkeypatch):
+    # SGLang builds that expose MultimodalDataItem as a plain class (no msgspec
+    # ``__struct_fields__``) predate the wide format. The probe runs on the
+    # worker init path, so it must answer False instead of raising and killing
+    # DecodeWorkerHandler construction.
+    class LegacyMultimodalDataItem:
+        pass
+
+    mod = ModuleType("sglang.srt.managers.schedule_batch")
+    mod.MultimodalDataItem = LegacyMultimodalDataItem
+    monkeypatch.setitem(sys.modules, "sglang.srt.managers.schedule_batch", mod)
+
+    class MmHashEngine:
+        tokenizer_manager = SimpleNamespace(mm_processor=None)
+
+        async def async_generate(self, mm_hashes=None):
+            return None
+
+    assert sglang_has_wide_mm_pad_values() is False
+    assert sglang_uses_engine_owned_mm_identity() is False
+    # Caller hashes stay enabled for the legacy pad format and the handler
+    # initializes instead of raising AttributeError.
+    assert supports_external_mm_hashes(MmHashEngine())
+
+
+@pytest.mark.parametrize("struct_fields", [None, 42, "pad_values"])
+def test_mm_pad_probe_tolerates_unexpected_struct_fields(
+    monkeypatch, struct_fields
+):
+    class OddMultimodalDataItem:
+        pass
+
+    OddMultimodalDataItem.__struct_fields__ = struct_fields
+    mod = ModuleType("sglang.srt.managers.schedule_batch")
+    mod.MultimodalDataItem = OddMultimodalDataItem
+    monkeypatch.setitem(sys.modules, "sglang.srt.managers.schedule_batch", mod)
+
+    assert sglang_has_wide_mm_pad_values() is False
+
+
+def test_mm_pad_probe_accepts_list_struct_fields(monkeypatch):
+    # msgspec exposes a tuple, but tolerate sequence implementations that use a
+    # list so a fork's pad_values support is still detected.
+    class ListFieldsMultimodalDataItem:
+        __struct_fields__ = ["hash", "pad_value", "pad_values"]
+
+    mod = ModuleType("sglang.srt.managers.schedule_batch")
+    mod.MultimodalDataItem = ListFieldsMultimodalDataItem
+    monkeypatch.setitem(sys.modules, "sglang.srt.managers.schedule_batch", mod)
+
+    assert sglang_has_wide_mm_pad_values() is True
+
+
+def test_mm_pad_probe_handles_missing_schedule_batch_attrs(monkeypatch):
+    # A stub schedule_batch module without MultimodalDataItem must behave like
+    # an unsupported build rather than raising on the worker init path.
+    mod = ModuleType("sglang.srt.managers.schedule_batch")
+    monkeypatch.setitem(sys.modules, "sglang.srt.managers.schedule_batch", mod)
+
+    assert sglang_has_wide_mm_pad_values() is False
+
+
 @pytest.mark.parametrize(
     ("request_data", "expected"),
     [
