@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>模型服务 SLA 周报</title><style>
+:root{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#172941;background:#f3f6fa;font-variant-numeric:tabular-nums}*{box-sizing:border-box}body{margin:0}main{width:100%;min-height:100vh;margin:0;padding:clamp(12px,2vw,24px)}header{border-radius:17px;background:#153255;color:#fff;padding:26px 30px}h1,h2,p{margin:0}header p{margin-top:8px;color:#dce8f7;line-height:1.65}h1{font-size:clamp(23px,3vw,34px)}h2{font-size:19px;margin-bottom:12px}section{margin-top:16px;border:1px solid #dce5ef;background:white;border-radius:13px;padding:18px}.notice{margin-top:16px;padding:12px 15px;border-left:4px solid #a05a00;background:#fff2df;color:#673900;border-radius:5px;line-height:1.7}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:10px;margin-top:16px}.card{padding:13px 14px;border:1px solid #dce5ef;border-radius:11px;background:white}.card strong{display:block;margin-top:3px;font-size:21px}.card small{line-height:1.5}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}th,td{text-align:right;padding:10px 9px;border-bottom:1px solid #e1e9f0;vertical-align:top}tr>th:first-child,th:last-child,td:last-child{text-align:left}thead{background:#edf3f9;color:#294660}tbody tr:nth-child(even){background:#fbfcfe}tbody tr:last-child>*{border-bottom:0}ul{margin:0;padding-left:20px;line-height:1.7}li+li{margin-top:4px}small,.muted{color:#516780}td small{display:block;margin-top:3px;font-size:11px}.badge{display:inline-block;border-radius:5px;padding:2px 6px;font-size:12px}.pass{color:#12603e;background:#e8f6ed}.fail{color:#9a1831;background:#fdecf0}.pending{background:#f2f4f7;color:#4d6073}.under strong{color:#9a1831}.method{line-height:1.68}
+
+h3{font-size:16px;margin:12px 0 8px} .trend-grid{display:grid;gap:12px} .plot{margin:0;padding:12px;border:1px solid #dce5ef;border-radius:9px} .plot canvas{display:block;width:100%;height:225px} .plot figcaption{font-weight:650;font-size:14px} .trend-controls{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:0 0 10px} .trend-controls select{font:inherit;color:#172941;border:1px solid #8aa4c4;border-radius:5px;background:#fff;padding:4px 7px} .subnote{color:#516780;font-size:13px;line-height:1.6;margin:7px 0 12px}.source-link{color:#15528f;text-underline-offset:3px}
+.improvement{color:#14633a;font-weight:700} .slo-key{color:#a82127;font-weight:650} .slo-key::before{content:"";display:inline-block;width:18px;margin-right:5px;border-top:2px dashed currentColor;vertical-align:middle}
+</style></head>
+<body><main>
+<header><h1>模型服务 SLA 周报</h1><p>统计区间（北京时间） 2026-11-30 00:00 至 2026-12-07 00:00 · 正式日报覆盖 7 / 7 天</p></header>
+<div class="cards">
+<div class="card">网关匹配日志<strong>11,716,178</strong><small>7 天 · 2 个业务场景</small></div>
+<div class="card">HTTP 5xx<strong>12,692</strong><small>请求可用率 99.8671%</small></div>
+<div class="card">HTTP 429<strong>113,861</strong><small>占全部匹配日志 0.9718%</small></div>
+</div>
+<section><h2>数据洞察</h2><ul><li><strong>科研组可用率区间。</strong>12-06 的 99.6899% 至 12-05 的 99.9722%。</li><li><strong>5xx 影响最大。</strong>DeepSeek-V4.1-Flash-1017（实验室科研模型服务）有 9,718 条，占 76.5679%。主要状态码为 HTTP 504（8,123 条）。</li><li><strong>延迟超阈值贡献最大。</strong>TTFT 为 DeepSeek-V4.1-Flash-1017（实验室科研模型服务，17,581 个）；TPOT 为 021SFM-236B-Thinking（zero2x，4,130 个）。</li></ul></section>
+<section><h2>分业务请求可用率趋势</h2>
+
+<p class="subnote">各图使用相同纵轴。红色虚线表示 SLO，低于目标的日期以红点标记。</p>
+<div class="trend-grid"><figure class="plot"><figcaption>实验室科研模型服务 · 日常维护</figcaption><p class="subnote">本周整体请求可用率 <strong>99.8668%</strong> · <span class="badge pass">达标</span> · <span class="slo-key">SLO ≥ 99.50%</span> · <strong>逐日达标 7/7 天</strong></p><canvas role="img" data-chart="lab/routine" aria-label="实验室科研模型服务 · 日常维护 SLO 99.50%，11-30 99.7827%、12-01 99.7764%、12-02 99.8772%、12-03 99.7129%、12-04 99.9444%、12-05 99.9722%、12-06 99.6899%">11-30 99.7827%、12-01 99.7764%、12-02 99.8772%、12-03 99.7129%、12-04 99.9444%、12-05 99.9722%、12-06 99.6899%</canvas></figure><figure class="plot"><figcaption>zero2x · 日常维护</figcaption><p class="subnote">本周整体请求可用率 <strong>99.9361%</strong> · <span class="badge pass">达标</span> · <span class="slo-key">SLO ≥ 99.50%</span> · <strong>逐日达标 7/7 天</strong></p><canvas role="img" data-chart="zero2x/routine" aria-label="zero2x · 日常维护 SLO 99.50%，11-30 99.8574%、12-01 100.0000%、12-02 99.9304%、12-03 99.9294%、12-04 99.9155%、12-05 99.9647%、12-06 100.0000%">11-30 99.8574%、12-01 100.0000%、12-02 99.9304%、12-03 99.9294%、12-04 99.9155%、12-05 99.9647%、12-06 100.0000%</canvas></figure></div></section>
+<section><h2>与上一周对比</h2><h3>全模型完整周对比</h3><p class="subnote">11/23–29 与 11/30–12/06。合计同一组路由的请求计数，每周覆盖 7 天。<a class="source-link" href="https://zjic.zhejianglab.com/control/dashboard/dataReport/reportSquare?report=rsb-1320818356024680448&amp;date=rse-1324810121694347264">上期正式周报</a></p><div class="scroll"><table><thead><tr><th>业务</th><th>指标</th><th>上期</th><th>本期</th><th>变化</th></tr></thead><tbody><tr><th scope="row">全模型</th><td>整体请求可用率</td><td><strong>99.5992%</strong><small>3,957,581 / 3,973,505</small></td><td><strong>99.8671%</strong><small>9,534,811 / 9,547,503</small></td><td><strong class="improvement">+0.2678 个百分点</strong></td></tr></tbody></table></div></section>
+<section><h2>模型 SLA 汇总</h2><h3>实验室科研模型服务 · 日常维护</h3><div class="scroll"><table><thead><tr><th>模型</th><th>日志条目</th><th>5xx</th><th>请求可用率</th><th>TTFT 阈值内占比</th><th>TPOT 阈值内占比</th><th>日报未达标天数</th></tr></thead><tbody><tr><th scope="row">DeepSeek-V4.1-Flash-1017</th><td>10,011,265</td><td>9,718</td><td><strong>99.8860%</strong><small>8,512,326 / 8,522,044</small></td><td><strong>92.4940%</strong><small>216,644 / 234,225</small></td><td><strong>99.6401%</strong><small>232,806 / 233,647</small></td><td>5 / 7</td></tr><tr><th scope="row">DeepSeek-V4-Flash-0731</th><td>983,330</td><td>700</td><td><strong>99.7962%</strong><small>342,776 / 343,476</small></td><td><strong>86.2754%</strong><small>25,258 / 29,276</small></td><td><strong>98.6237%</strong><small>28,018 / 28,409</small></td><td>7 / 7</td></tr><tr><th scope="row">021SFM-236B-Instruct</th><td>479,870</td><td>52</td><td><strong>99.9891%</strong><small>475,750 / 475,802</small></td><td><strong>93.7586%</strong><small>10,846 / 11,568</small></td><td><strong>94.3127%</strong><small>10,895 / 11,552</small></td><td>4 / 7</td></tr><tr><th scope="row">GLM-5.3</th><td>83,146</td><td>190</td><td><strong>99.7253%</strong><small>68,977 / 69,167</small></td><td><strong>78.2654%</strong><small>5,992 / 7,656</small></td><td><strong>99.2048%</strong><small>7,485 / 7,545</small></td><td>7 / 7</td></tr><tr><th scope="row">021SFM-236B-Thinking</th><td>64,811</td><td>188</td><td><strong>99.6566%</strong><small>54,551 / 54,739</small></td><td><strong>90.2981%</strong><small>14,510 / 16,069</small></td><td><strong>94.9281%</strong><small>15,123 / 15,931</small></td><td>7 / 7</td></tr><tr><th scope="row">Kimi-K3</th><td>53,054</td><td>1,818</td><td><strong>95.6271%</strong><small>39,756 / 41,574</small></td><td><strong>80.0848%</strong><small>15,872 / 19,819</small></td><td><strong>98.3361%</strong><small>19,207 / 19,532</small></td><td>6 / 7</td></tr></tbody></table></div><h3>zero2x · 日常维护</h3><div class="scroll"><table><thead><tr><th>模型</th><th>日志条目</th><th>5xx</th><th>请求可用率</th><th>TTFT 阈值内占比</th><th>TPOT 阈值内占比</th><th>日报未达标天数</th></tr></thead><tbody><tr><th scope="row">021SFM-236B-Thinking</th><td>39,205</td><td>23</td><td><strong>99.9413%</strong><small>39,181 / 39,204</small></td><td><strong>99.6580%</strong><small>38,461 / 38,593</small></td><td><strong>89.2911%</strong><small>34,436 / 38,566</small></td><td>4 / 7</td></tr><tr><th scope="row">021SFM-32B-Thinking</th><td>1,497</td><td>3</td><td><strong>99.7996%</strong><small>1,494 / 1,497</small></td><td><strong>99.9324%</strong><small>1,478 / 1,479</small></td><td><strong>100.0000%</strong><small>1,479 / 1,479</small></td><td>0 / 7</td></tr></tbody></table></div></section>
+<section><h2>429 响应明细</h2><div class="scroll"><table><thead><tr><th>业务 / 模型</th><th>429 条目</th><th>全部匹配日志</th><th>429 比率</th><th>占本期 429</th></tr></thead><tbody><tr><th scope="row">实验室科研模型服务 · DeepSeek-V4.1-Flash-1017</th><td>111,392</td><td>10,011,265</td><td><strong>1.1127%</strong><small>111,392 / 10,011,265</small></td><td>97.8316%</td></tr><tr><th scope="row">实验室科研模型服务 · 021SFM-236B-Thinking</th><td>1,740</td><td>64,811</td><td><strong>2.6847%</strong><small>1,740 / 64,811</small></td><td>1.5282%</td></tr><tr><th scope="row">实验室科研模型服务 · GLM-5.3</th><td>425</td><td>83,146</td><td><strong>0.5111%</strong><small>425 / 83,146</small></td><td>0.3733%</td></tr><tr><th scope="row">实验室科研模型服务 · 021SFM-236B-Instruct</th><td>199</td><td>479,870</td><td><strong>0.0415%</strong><small>199 / 479,870</small></td><td>0.1748%</td></tr><tr><th scope="row">实验室科研模型服务 · Kimi-K3</th><td>80</td><td>53,054</td><td><strong>0.1508%</strong><small>80 / 53,054</small></td><td>0.0703%</td></tr><tr><th scope="row">实验室科研模型服务 · DeepSeek-V4-Flash-0731</th><td>25</td><td>983,330</td><td><strong>0.0025%</strong><small>25 / 983,330</small></td><td>0.0220%</td></tr></tbody></table></div></section>
+<section class="method"><h2>统计口径</h2><ul>
+<li>按同业务、场景、模型汇总原始计数。请求可用率统一为（2xx + 3xx）÷（2xx + 3xx + 5xx）。HTTP 429 单列。</li>
+<li>科研组按模型原阈值和达成率 SLO 判定。zero2x 的 TTFT、TPOT 以各模型的 10 s、50 ms/token 为阈值，按全周有效样本的阈值内计数判定 P95 是否符合 SLO。精确周 P95 需合并请求样本，日报快照只保留每日 P95 与计数。zero2x 可用率 SLO 适用于场景汇总，模型未单独设定可用率 SLO，模型全周判定仍遵循已有可判定项。日报未达标天数按日报原判定记账。</li>
+<li>全模型周环比使用两周的 7 个完整业务日，汇总同一组路由。</li>
+</ul></section>
+<script type="application/json" id="weekly-report-data">{"start":"2026-11-30","end":"2026-12-06","sources":{"2026-11-30":{"viewUrl":"https://zjic.zhejianglab.com/control/dashboard/dataReport/reportSquare?report=rsb-1320818356024680448&date=2026-11-30","sha256":"367b7d1c8fca9d3095cff47b235eca1719690badc9e9988145df43715c39690f","revision":"50bd7d528ed64008b1b9a24cc4e8c849"},"2026-12-01":{"viewUrl":"https://zjic.zhejianglab.com/control/dashboard/dataReport/reportSquare?report=rsb-1320818356024680448&date=2026-12-01","sha256":"791bcd0d06c86298e95326b864f28d3b9f4a94679750a53483f7c8873f618577","revision":"e1aba3fd65834310966387034785801e"},"2026-12-02":{"viewUrl":"https://zjic.zhejianglab.com/control/dashboard/dataReport/reportSquare?report=rsb-1320818356024680448&date=2026-12-02","sha256":"6bebe1200eae693ad3895bf53515c705de4182903d19ba6da810da792ac0f15c","revision":"b0836ac4c93b41868481b196845290f2"},"2026-12-03":{"viewUrl":"https://zjic.zhejianglab.com/control/dashboard/dataReport/reportSquare?report=rsb-1320818356024680448&date=2026-12-03","sha256":"df44d53e915a62a63d76f12f11cc63af38db6b789dc2c49e8b2114fe095ab21b","revision":"8347689065574ced9acbaca0d1c38277"},"2026-12-04":{"viewUrl":"https://zjic.zhejianglab.com/control/dashboard/dataReport/reportSquare?report=rsb-1320818356024680448&date=2026-12-04","sha256":"1169975df06ef6bd12b749f7c7d2b07825e93741057d3d5d8d43a21de3546405","revision":"658e8fe2fb62481b99edfa0a9618036d"},"2026-12-05":{"viewUrl":"https://zjic.zhejianglab.com/control/dashboard/dataReport/reportSquare?report=rsb-1320818356024680448&date=2026-12-05","sha256":"4ece5e97f40e2c280755b991f6c776453ec300cbee526331cd6046dba3fb13b6","revision":"2630401f11af45709e08d8455ef2d430"},"2026-12-06":{"viewUrl":"https://zjic.zhejianglab.com/control/dashboard/dataReport/reportSquare?report=rsb-1320818356024680448&date=2026-12-06","sha256":"62af5cc78736fbb83a06c05ca644f36d04e7961f39e9e5c1f7b7ad767054531e","revision":"14d3173bb5ea474ebd9eb0ebdd46f5fa"}},"daily":{"2026-11-30":{"lab/routine":{"200":535374,"401":861190,"0":19045,"400":442,"503":631,"403":3,"429":7343,"500":473,"504":62},"zero2x/routine":{"200":5604,"503":7,"500":1}},"2026-12-01":{"lab/routine":{"200":661702,"401":171818,"0":14493,"503":206,"504":237,"400":155,"429":61147,"500":1040,"100":4},"zero2x/routine":{"200":7685}},"2026-12-02":{"lab/routine":{"200":1303414,"429":10996,"0":5907,"401":345877,"504":901,"400":127,"503":258,"500":444},"zero2x/routine":{"200":8610,"500":4,"503":2}},"2026-12-03":{"lab/routine":{"200":1186068,"0":9431,"504":2342,"401":110217,"429":33148,"400":178,"503":511,"408":5,"500":562,"404":50},"zero2x/routine":{"200":7075,"503":5}},"2026-12-04":{"lab/routine":{"200":2775199,"0":6793,"504":1459,"401":306671,"429":1227,"400":233,"404":103,"500":84,"503":1},"zero2x/routine":{"200":7094,"500":6,"400":1}},"2026-12-05":{"lab/routine":{"200":2110452,"0":4368,"504":540,"400":127,"401":90979,"500":46,"503":1},"zero2x/routine":{"200":2833,"500":1}},"2026-12-06":{"lab/routine":{"200":921927,"0":2748,"401":103811,"504":2867,"400":38,"500":1},"zero2x/routine":{"200":1774}}},"charts":{"lab/routine":{"label":"实验室科研模型服务 · 日常维护","availability":[[535374,536540],[661702,663185],[1303414,1305017],[1186068,1189483],[2775199,2776743],[2110452,2111039],[921927,924795]],"weekly_availability":[9494136,9506802],"slo":0.995,"status":"达标"},"zero2x/routine":{"label":"zero2x · 日常维护","availability":[[5604,5612],[7685,7685],[8610,8616],[7075,7080],[7094,7100],[2833,2834],[1774,1774]],"weekly_availability":[40675,40701],"slo":0.995,"status":"达标"}},"prior_week_sources":{"2026-11-23":{"label":"正式发布快照","reason":"与正式发布摘要一致","url":"https://zjic.zhejianglab.com/control/reportSquare/read?report=rsb-1320818356024680448&date=2026-11-23","sha256":"2848eabe7575d57b1af095e920daed200659d89024468e2fa8f9edc0d0f96d5c"},"2026-11-24":{"label":"正式发布快照","reason":"与正式发布摘要一致","url":"https://zjic.zhejianglab.com/control/dashboard/dataReport/reportSquare?report=rsb-1320818356024680448&date=2026-11-24","sha256":"c7fd581023c78fbd04e8b6123b0b14dcf0f2dd711ba69f6f816ec1d0e8895776"},"2026-11-25":{"label":"正式发布快照","reason":"与正式发布摘要一致","url":"https://zjic.zhejianglab.com/control/dashboard/dataReport/reportSquare?report=rsb-1320818356024680448&date=2026-11-25","sha256":"60c3a395a2d7203342c058de47b8f68f7fd635277d20f8a7b24508a3a1b414f1"},"2026-11-26":{"label":"正式发布快照","reason":"与正式发布摘要一致","url":"https://zjic.zhejianglab.com/control/dashboard/dataReport/reportSquare?report=rsb-1320818356024680448&date=2026-11-26","sha256":"cb7b4575e55d9553b160310e9d0792721b20404abb874a7545d13d0bd35c055a"},"2026-11-27":{"label":"正式发布快照","reason":"与正式发布摘要一致","url":"https://zjic.zhejianglab.com/control/dashboard/dataReport/reportSquare?report=rsb-1320818356024680448&date=2026-11-27","sha256":"abe26bdb01e1e9f3e67b3a64f07686a01a9ac2cadf291727c90dcbb88fc3bd70"},"2026-11-28":{"label":"正式发布快照","reason":"与正式发布摘要一致","url":"https://zjic.zhejianglab.com/control/dashboard/dataReport/reportSquare?report=rsb-1320818356024680448&date=2026-11-28","sha256":"af72a723ae0b1155910bdeb346942e0d7d27e3ecacd1f51f0f030f3d60ddfa4d"},"2026-11-29":{"label":"正式发布快照","reason":"与正式发布摘要一致","url":"https://zjic.zhejianglab.com/control/dashboard/dataReport/reportSquare?report=rsb-1320818356024680448&date=2026-11-29","sha256":"1288b63527e86f001fe9088558a16495fa0740fd85f2817c2f2eae4b1c082519"}},"prior_week_totals":{"200":3957581,"500":12842,"0":59234,"400":1604,"401":3972809,"429":79872,"503":2613,"404":503,"504":469,"100":1,"403":2},"platform_comparison":[["全模型","整体请求可用率",[3957581,3973505],[9534811,9547503],0.26781921599112746]]}</script>
+<script>(() => {
+  const data = JSON.parse(document.getElementById("weekly-report-data").textContent);
+  const dateLabels = Object.keys(data.daily).map(day => day.slice(5).replace("-", "/"));
+  const canvases = [...document.querySelectorAll("canvas[data-chart]")];
+
+  const chartValues = business => business.availability.map(([n, d]) => d ? n / d * 100 : null);
+  const businesses = Object.values(data.charts);
+  const domain = businesses.flatMap(business => [business.slo * 100, ...chartValues(business).filter(v => v !== null)]);
+  const low = Math.min(...domain), high = Math.max(...domain);
+  const spread = Math.max(high - low, .03);
+  const yMin = Math.max(0, low - spread * .18);
+  const yMax = Math.min(100, high + spread * .18);
+  const precision = spread < 1 ? 2 : spread < 5 ? 1 : 0;
+  const alertColor = "#a82127";
+
+  function draw(canvas) {
+    const business = data.charts[canvas.dataset.chart];
+    const target = business.slo * 100;
+    const values = chartValues(business);
+    const dates = values.map((v, i) => dateLabels[i] + " " + (
+      v === null ? "无样本" : v.toFixed(4) + (v < target ? "%（未达标）" : "%")
+    ));
+    canvas.setAttribute(
+      "aria-label",
+      business.label + " 整体请求可用率，SLO ≥ " + target.toFixed(2) + "%，" + dates.join("、")
+    );
+    canvas.textContent = dates.join("、");
+
+    const width = canvas.clientWidth, height = canvas.clientHeight;
+    const dpi = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * dpi);
+    canvas.height = Math.round(height * dpi);
+    const ctx = canvas.getContext("2d");
+    ctx.scale(dpi, dpi);
+    const left = 54, right = width - 27, top = 27, bottom = height - 30;
+    const y = value => bottom - (value - yMin) / (yMax - yMin) * (bottom - top);
+    const x = index => left + index / (dateLabels.length - 1) * (right - left);
+    ctx.font = "11px system-ui, sans-serif";
+    ctx.lineWidth = 1;
+    ctx.textAlign = "right";
+    for (let tick = 0; tick < 5; tick++) {
+      const value = yMin + (yMax - yMin) * tick / 4;
+      const position = y(value);
+      ctx.strokeStyle = "#dce5ef";
+      ctx.beginPath(); ctx.moveTo(left, position); ctx.lineTo(right, position); ctx.stroke();
+      ctx.fillStyle = "#516780";
+      ctx.fillText(value.toFixed(precision) + "%", left - 7, position + 4);
+    }
+    ctx.strokeStyle = alertColor;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(left, y(target));
+    ctx.lineTo(right, y(target));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.textAlign = "center";
+    dateLabels.forEach((day, i) => ctx.fillText(day, x(i), bottom + 18));
+    const color = canvas.dataset.chart.startsWith("lab/") ? "#15528f" : "#147354";
+    let drawing = false;
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    values.forEach((value, i) => {
+      if (value === null) { drawing = false; return; }
+      if (drawing) ctx.lineTo(x(i), y(value));
+      else ctx.moveTo(x(i), y(value));
+      drawing = true;
+    });
+    ctx.stroke();
+    values.forEach((value, i) => {
+      if (value === null) return;
+      const px = x(i), py = y(value);
+      ctx.fillStyle = value < target ? alertColor : color;
+      ctx.beginPath(); ctx.arc(px, py, 3.5, 0, Math.PI * 2); ctx.fill();
+      if (width >= 480 || i === 0 || i === values.length - 1) {
+        ctx.fillText(value.toFixed(2) + "%", px, py - 9);
+      }
+    });
+  }
+
+  const drawCharts = () => canvases.forEach(draw);
+  window.addEventListener("resize", drawCharts);
+  drawCharts();
+})();
+</script>
+</main></body></html>

@@ -229,21 +229,28 @@ Collector 过滤可作为兜底，但只在 Span 已生成之后减少出站及�
 Kafka 的分区 `0`、位点 `1` 收到 2 个 Span。用 `insight` 查询明细结果，父子关系、纳秒时间戳和位点均一致，
 Kafka 消费组提交到下一个位点 `2`，落点分片两个副本均有这 2 个 Span。验收时 `system.kafka_consumers` 未见异常。
 生产 Grafana 已部署 [maas-prod OTel Trace Explorer](http://isg.fed.zhejianglab.org/grafana/d/maas-prod-otel-traces/maas-prod-7c-otel-trace-explorer)。
-看板绑定专用数据源 `maas-prod-clickhouse-traces-http`，通过生产 HTTP 接口使用只读账号 `insight`。
-Grafana 插件 4.5.1 的客户端会在查询超时大于 1 秒时尝试设置 `max_execution_time`，该操作受 `insight` 只读设置限制。
-专用数据源将 Query Timeout 设为 1 秒，允许保留现有账号权限。遇到宽时间范围超时，可以先缩小时间范围。
-如需提高超时，由 DBA 为专用只读账号配置允许修改该单项的约束。
+初次验收使用数据源 `maas-prod-clickhouse-traces-http`，通过生产 HTTP 接口使用只读账号 `insight`。
+当时将 Query Timeout 设为 1 秒。Grafana 插件 4.5.1 的客户端会在查询超时大于 1 秒时尝试设置
+`max_execution_time`，该操作受 `insight` 只读设置限制。遇到宽时间范围超时，可以先缩小时间范围。
 [Grafana ClickHouse 只读账号配置](https://grafana.com/docs/plugins/grafana-clickhouse-datasource/latest/configure/#clickhouse-user-and-permissions)
 用该合成 Trace 验证了 Trace 搜索、2 个 Waterfall Span 和 1 条从左到右的 Call Map 连线。
 [生产看板 JSON](../grafana/grafana-otel-traces.json)
+
+仓库中的看板 JSON 仍将三个面板绑定到 `maas-prod-clickhouse-traces-http`。2026-12-03 的生产验收记录显示，
+Trace 搜索面板已单独切到 `maas-prod-clickhouse-trace-search-http`，查询超时设为 10 秒，并验证了耗时 2.01 秒的查询。
+Waterfall 和 Call Map 当时继续使用原数据源。复部署时应对照目标环境的数据源绑定与超时配置。
+
+Trace 搜索在 Trace ID 留空时按所选集群筛选，输入 Trace ID 后跨集群查找。Waterfall 和 Call Map 按同一个
+Trace ID 查询所有集群，调用图节点显示服务和集群名。
+跨集群展示以一条直接写入 ClickHouse 的合成 Trace 验证，包含 `maas-prod` 的 Higress 和 LiteLLM，以及
+`v5000_prod_ack01` 的 Dynamo frontend 和 worker。合成 Span 以 `[mock]` 命名，带 `test.synthetic=true`。
 
 以下步骤供真实 Higress/LiteLLM 请求验收和复部署使用。
 
 1. 应用请求成功。用已知 Trace ID 在 `llm-trace-prod` 的新消息中确认 Higress、LiteLLM 的 OTLP Span。用独立只读检查方式读取 Kafka，保留正式消费组的位点。
 2. 生产消费组处于稳定状态，覆盖 `0`、`1`、`2` 三个分区。确认测试消息对应的已提交位点大于消息位点。结合 `system.kafka_consumers` 检查分配和异常。
 3. 在查询表中对照测试消息的 `kafka_partition`、`kafka_offset`、Span ID 和父 Span ID。LiteLLM 入口的 `parent_span_id` 应等于 Higress 出站 Span 的 `span_id`。
-4. 基于 dev JSON 建独立的生产看板，选择生产 ClickHouse 只读数据源，所有面板表名替换为 `llm_traces_otlp_kafka_v1_all`，`cluster_id` 过滤值替换为 `maas-prod`，使用独立 UID。检查 Trace 搜索、Waterfall、从左到右的 Call Map。测试路由若携带 `guid:x-request-id`，再从访问日志的 `request_id` 验证反查。
-   [maas-dev 看板模板](../../maas-dev/grafana/grafana-otel-traces.json)
+4. 使用生产看板 JSON，核对面板的数据源绑定和查询表 `llm_traces_otlp_kafka_v1_all`。检查 Trace 搜索、Waterfall、从左到右的 Call Map，并用跨集群样本核对 Span 的父子关系。测试路由若携带 `guid:x-request-id`，再从访问日志的 `request_id` 验证反查。
 
 ```sql
 SELECT hostName(), consumer_id, assignments.partition_id, assignments.current_offset,
@@ -261,6 +268,62 @@ ORDER BY start_time, span_id;
 运行期关注 Collector 发送失败与队列占用、Kafka Lag 和最老未消费消息年龄、ClickHouse 插入失败及 parts/merge，
 以及 `is_valid=0`、重复 Span 和 Grafana 查询延迟。告警应留足 24 小时保留窗口内的修复余量。
 
+### 2026-12-01 LiteLLM Trace 入库中断
+
+以下时间均为北京时间。影响范围为 `litellm-system/litellm` 经 `nhi/otel-collector` 写入
+`llm-trace-prod` 的 Trace。LiteLLM 的 OTel callback 当时仍在运行。
+
+| 时间 | 现象或处理 |
+|---|---|
+| 08:54 | Collector 开始报 `Producer.MaxMessageBytes` 超限，超大批次重试后被丢弃。 |
+| 09:26 | Collector 达到 512 MiB 内存软阈值，开始拒收 OTLP 请求。LiteLLM 持续记录 `StatusCode.UNAVAILABLE`。 |
+| 10:12–11:23 | 故障排查期间，ClickHouse 中最新的 `litellm-prod` Span 开始时间为 10:12:23。11:22:51 还有旧 Span 写入，说明单看入库时间会掩盖数据滞后。Collector 已记录 253,228 个 Span 因批次超限、重试耗尽而丢弃。 |
+| 11:29–11:30 | 将 Collector 的 `send_batch_size` 和 `send_batch_max_size` 都设为 128，滚动后恢复入库。随后扩到两个副本，部署在不同节点。11:30:57 核对时，最近一分钟写入 8,960 个 Span，最新 Span 距查询约 5 秒。 |
+| 11:37 | 在现有 `transform` 中移除目标 Span 的大属性，两个 Collector 副本滚动更新完成。验收的 51 个新 `batch_write_to_db` Span 均无 `hidden_params`，全部保留父 Span ID。验证窗口内未观察到超限、丢批或内存拒收。 |
+
+原来只配置了 `send_batch_size: 1024`，该值是发送触发条件。Collector 将批次编码为 OTLP protobuf，
+超过生产者 `producer.max_message_bytes` 默认值 **1,000,000 字节**时，消息在 Collector 端即被拒绝。
+`llm-trace-prod` 的 `max.message.bytes` 实测为 **1,048,588 字节**。重试和队列积压推高了内存，
+进而触发接收端背压。只调整 topic 上限无法解除生产者端的限制。
+[Collector 批处理](https://github.com/open-telemetry/opentelemetry-collector/blob/v0.120.0/processor/batchprocessor/README.md) ·
+[Collector Kafka Exporter](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/v0.120.0/exporter/kafkaexporter/README.md) ·
+[Kafka Topic 配置](https://kafka.apache.org/30/configuration/topic-level-configs/)
+
+将批次上限降至 128 后仍观察到一条 3.75 MB 消息。抽查 3,042 个已入库的 `batch_write_to_db` Span，
+全部带字符串属性 `hidden_params`，该字段 P99 约 100 KB，占样本属性总字节数的 51.8%。
+2026-12-01 的修复在 `processors.transform.trace_statements` 的 `context: span` 中加入以下规则，
+并保留 `transform` 在 `batch` 之前。修复期间 Kafka 两层上限未调整。
+
+```yaml
+- 'delete_key(attributes, "hidden_params") where resource.attributes["service.name"] == "litellm-prod" and name == "batch_write_to_db"'
+```
+
+当前 Collector 配置还会对同一服务的同名 Span 检查字符串属性 `previous_models`。当 OTTL 的
+`Len` 返回值大于 8192 时，先将长度写入 `previous_models_size_bytes`，再删除原属性。上面的
+51 个 Span 验收结果核对的是 `hidden_params` 和父 Span ID。
+
+当前 Deployment 配置为两个副本。历史验收时观察到两个副本位于不同节点，仓库模板未设置副本的节点分布约束。
+
+[Collector 配置](../collector/otel-collector-config.yaml) · [Collector Deployment](../collector/otel-collector-deployment.yaml)
+
+复查时对照最新 Span 时间和最新入库时间，再检查 `Producer.MaxMessageBytes`、`Dropping data`、
+`Refusing data` 日志，以及每个副本的接收计数和 Kafka 队列。OTLP gRPC 长连接可能把流量留在一个副本上，
+扩容后的首个 25 秒观测窗口即出现这种情况。配置校验宜在独立进程环境完成，本次初次修复在内存接近上限的旧
+Pod 内执行校验时，旧容器发生了一次 OOM 重启，内存队列无法依赖重启恢复。
+
+```sql
+SELECT count() AS spans,
+       countIf(JSONHas(attributes, 'hidden_params')) AS spans_with_hidden_params,
+       countIf(parent_span_id != '') AS spans_with_parent,
+       max(toTimeZone(start_time, 'Asia/Shanghai')) AS newest_span,
+       max(toTimeZone(ingested_at, 'Asia/Shanghai')) AS newest_ingest
+FROM llm_observability.llm_traces_otlp_kafka_v1_all
+WHERE start_time >= now() - INTERVAL 10 MINUTE
+  AND kafka_topic = 'llm-trace-prod'
+  AND service_name = 'litellm-prod'
+  AND name = 'batch_write_to_db';
+```
+
 ## 5. 回退
 
 - **ClickHouse 解析或落表异常**：卸载 `llm_traces_kafka_mv`，确认六个节点均无该队列的活动分区，保留新队列、明细表和消费组位点。Kafka 健康时继续接收 Collector 的数据，修复后按保留窗口内的位点补消费。
@@ -268,4 +331,4 @@ ORDER BY start_time, span_id;
 - **Grafana 查询异常**：恢复生产看板上一个版本或停用新看板。保留 ClickHouse 明细用于定位。
 
 真实请求验证完成后记录 Trace ID、Kafka 位点、DDL 版本、配置备份和实际容量。
-生产入口 Collector 到 Grafana 的合成请求已验收，业务请求尚待验收。
+生产入口 Collector 到 Grafana 的合成请求已验收。2026-12-01 已用正式 LiteLLM 流量验证 Kafka 转发和 ClickHouse 入库恢复，Higress 到模型服务的完整业务链路另行验收。

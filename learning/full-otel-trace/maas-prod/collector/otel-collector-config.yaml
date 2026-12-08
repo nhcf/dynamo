@@ -74,10 +74,14 @@ processors:
           - set(attributes["net.peer.port"], Int(ExtractPatterns(attributes["http.url"], "^https?://[^:/]+:(?P<peer_port>[0-9]+)")["peer_port"])) where attributes["net.peer.port"] == nil and attributes["http.url"] != nil and IsMatch(attributes["http.url"], "^https?://[^:/]+:[0-9]+")
           - set(attributes["net.peer.port"], 80) where attributes["net.peer.port"] == nil and attributes["http.url"] != nil and IsMatch(attributes["http.url"], "^http://")
           - set(attributes["net.peer.port"], 443) where attributes["net.peer.port"] == nil and attributes["http.url"] != nil and IsMatch(attributes["http.url"], "^https://")
+          - 'delete_key(attributes, "hidden_params") where resource.attributes["service.name"] == "litellm-prod" and name == "batch_write_to_db"'
+          - 'set(attributes["previous_models_size_bytes"], Len(attributes["previous_models"])) where resource.attributes["service.name"] == "litellm-prod" and name == "batch_write_to_db" and IsString(attributes["previous_models"]) and Len(attributes["previous_models"]) > 8192'
+          - 'delete_key(attributes, "previous_models") where resource.attributes["service.name"] == "litellm-prod" and name == "batch_write_to_db" and IsString(attributes["previous_models"]) and Len(attributes["previous_models"]) > 8192'
 
   batch:
     timeout: 5s
-    send_batch_size: 1024
+    send_batch_size: 128
+    send_batch_max_size: 128
 
   memory_limiter:
     check_interval: 1s

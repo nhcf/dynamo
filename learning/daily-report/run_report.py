@@ -2,9 +2,11 @@
 """Build the local model SLA report from read-only Higress Loki data."""
 
 import argparse
+import hashlib
 import json
 import math
 import os
+import re
 import shlex
 import time
 from collections import Counter
@@ -13,6 +15,7 @@ from datetime import time as civil_time
 from datetime import timedelta
 from html import escape
 from html.parser import HTMLParser
+from itertools import chain
 from pathlib import Path
 from string import Template
 from tempfile import NamedTemporaryFile
@@ -20,6 +23,9 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import urlopen
 from zoneinfo import ZoneInfo
+
+from report_scenarios import MODELS as ROUTE_MODELS
+from report_scenarios import credential_values, scenario_config
 
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 NANOSECONDS = 10**9
@@ -32,15 +38,6 @@ FAILED = "未达标"
 UNDETERMINED = "暂无法判定"
 GRAFANA_URL = "http://isg.fed.zhejianglab.org/grafana"
 LOKI_UID = "fg3rvth6eufi8d"
-ROUTE_MODELS = {
-    "litellm-service-021sfm-236b-thinking": "021SFM-236B-Thinking",
-    "litellm-service-021sfm-236b-instruct": "021SFM-236B-Instruct",
-    "litellm-service-deepseek-v4-flash": "DeepSeek-V4-Flash-0731",
-    "litellm-service-deepseek-v4-1-flash": "DeepSeek-V4.1-Flash-1017",
-    "litellm-service-glm-5-3": "GLM-5.3",
-    "litellm-service-kimi-k3": "Kimi-K3",
-    "021-guarantee-litellm-service-021sfm-32b-thinking": "021SFM-32B-Thinking",
-}
 HTTP_SCOPE = r"^/maas/v1/(chat/completions|messages)([?].*)?$"
 FIELDS = (
     "rid route_name response_code response_flags detail rt first total n "
@@ -48,16 +45,27 @@ FIELDS = (
 ).split()
 
 
-def build_query():
-    routes = "|".join(ROUTE_MODELS)
+def build_query(routes=ROUTE_MODELS, credentials=None):
+    route_pattern = "|".join(re.escape(route) for route in routes)
     selector = (
         '{filename="/var/log/proxy/access.log",authority="i-nhi.zhejianglab.org",'
-        f'method="POST",route_name=~"{routes}"}}'
+        f'method="POST",route_name=~{json.dumps(route_pattern)}}}'
     )
     outer = (
         ' | json p="path",rid="request_id",ai="ai_log",detail="response_code_details"'
     )
     outer += f' | p=~"{HTTP_SCOPE}"'
+    fields = FIELDS
+    if credentials:
+        # Loki exposes only the configured reference in the projection.
+        outer += ' | json gateway_key="authorization" | label_format gateway_scope=`'
+        for ref, value in credentials.items():
+            if not re.fullmatch(r"[a-zA-Z0-9_-]+", ref):
+                raise ValueError("业务凭据引用格式无效")
+            outer += '{{if or (eq .gateway_key "' + value + '")'
+            outer += ' (eq .gateway_key "Bearer ' + value + '")}}' + ref + "{{else}}"
+        outer += "{{end}}" * len(credentials) + "` | drop gateway_key"
+        fields = [*FIELDS, "gateway_scope"]
     inner = (
         ' | line_format "{{.ai}}"'
         ' | json rt="response_type",first="llm_first_token_duration",'
@@ -65,8 +73,8 @@ def build_query():
         'done="stream_completed",first_valid="first_valid_output_ms",'
         'last_valid="last_valid_output_ms"'
     )
-    format_string = " ".join("%q" for _ in FIELDS)
-    attributes = " ".join("." + field for field in FIELDS)
+    format_string = " ".join("%q" for _ in fields)
+    attributes = " ".join("." + field for field in fields)
     projection = f' | line_format `{{{{printf "{format_string}" {attributes}}}}}`'
     return selector + outer + inner + projection + " | keep filename"
 
@@ -129,7 +137,7 @@ def is_reset(flags, detail):
     )
 
 
-def aggregate(record, row, limit):
+def aggregate(record, row, limit, ttft_limit=5000, samples=None):
     (
         _,
         route,
@@ -163,7 +171,9 @@ def aggregate(record, row, limit):
         row["ttft_estimate"]["unmeasurable"] += 1
     else:
         row["ttft_estimate"]["denominator"] += 1
-        row["ttft_estimate"]["within_threshold"] += first <= 5000
+        row["ttft_estimate"]["within_threshold"] += first <= ttft_limit
+        if samples is not None:
+            samples["ttft"].append(first)
 
     if not status_ok or reset or flags != "-":
         row["tpot_estimate"]["excluded_gateway_error_or_flag"] += 1
@@ -181,18 +191,98 @@ def aggregate(record, row, limit):
         tpot = (total - first) / (tokens - 1)
         row["tpot_estimate"]["denominator"] += 1
         row["tpot_estimate"]["within_threshold"] += tpot <= limit
+        if samples is not None:
+            samples["tpot"].append(tpot)
 
 
-def collect(day, base_url):
+def scenario_rows(config):
+    """Create the nested snapshot and exclusive route assignments."""
+    businesses, assignments = [], {}
+    scene_keys = set()
+    for business in config:
+        scenes = []
+        businesses.append(
+            {"id": business["id"], "name": business["name"], "scenes": scenes}
+        )
+        for scene in business["scenes"]:
+            scene_key = (business["id"], scene["id"])
+            if scene_key in scene_keys:
+                raise ValueError("业务场景标识重复")
+            scene_keys.add(scene_key)
+            rows = []
+            scenes.append(
+                {
+                    **{
+                        key: scene[key] for key in ("id", "name", "description", "kind")
+                    },
+                    "rows": rows,
+                }
+            )
+            if "http_metric" in scene:
+                scenes[-1]["http_metric"] = scene["http_metric"]
+            scene_models = set()
+            for route, credential, overrides in scene["models"]:
+                model = overrides.get("model", ROUTE_MODELS.get(route))
+                if (
+                    not model
+                    or model in scene_models
+                    or (route, credential) in assignments
+                ):
+                    raise ValueError("业务场景模型或流量规则重复、缺失")
+                scene_models.add(model)
+                row = {
+                    "model": model,
+                    "route": route,
+                    "slo": {
+                        **scene["slo"],
+                        **{
+                            key: value
+                            for key, value in overrides.items()
+                            if key != "model"
+                        },
+                    },
+                    "traffic": {"credential": credential},
+                    **blank(),
+                }
+                rows.append(row)
+                assignments[route, credential] = row
+    for (route, credential), row in assignments.items():
+        if credential is None:
+            row["traffic"]["excluded_credentials"] = sorted(
+                ref
+                for candidate, ref in assignments
+                if candidate == route and ref is not None
+            )
+    return businesses, assignments
+
+
+def percentile(samples, percent):
+    ordered = sorted(samples)
+    if not ordered:
+        return None
+    return ordered[math.ceil(len(ordered) * percent / 100) - 1]
+
+
+def collect(day, base_url, config=None):
     """Collect a full Shanghai business day and return aggregate counters."""
     start = datetime.combine(day, civil_time(), SHANGHAI)
     end = datetime.combine(day + timedelta(days=1), civil_time(), SHANGHAI)
     start_ns = int(start.timestamp()) * NANOSECONDS
     end_ns = int(end.timestamp()) * NANOSECONDS
-    query = build_query()
-    rows = {route: blank() for route in ROUTE_MODELS}
+    effective, policy = scenario_config(day) if config is None else config
+    if policy:
+        businesses, rows = scenario_rows(policy)
+    else:
+        rows = {
+            (route, None): {"route": route, "model": model, **blank()}
+            for route, model in ROUTE_MODELS.items()
+        }
+    refs = sorted({ref for _, ref in rows if ref is not None})
+    credentials = credential_values(refs) if refs else {}
+    query = build_query(dict.fromkeys(route for route, _ in rows), credentials)
+    samples = {key: {"ttft": [], "tpot": []} for key in rows} if policy else {}
     requests = {}
-    conflict_routes = {}
+    conflicting_assignments = {}
     pages = 0
     for hour_start in range(start_ns, end_ns, HOUR):
         hour_end = hour_start + HOUR
@@ -207,10 +297,17 @@ def collect(day, base_url):
                 if ts >= boundary:
                     break
                 record = tuple(shlex.split(line))
-                if len(record) != len(FIELDS):
+                if len(record) != len(FIELDS) + bool(credentials):
                     raise ValueError("unexpected Loki projection width")
+                credential = record[-1] if credentials else None
+                record = record[: len(FIELDS)]
                 rid, route, status, *_ = record
-                row = rows[route]
+                key = (route, credential)
+                if key not in rows:
+                    key = (route, None)
+                if key not in rows:
+                    continue
+                row = rows[key]
                 row["logs"]["entries"] += 1
                 row["http_status"][status] += 1
                 if not rid:
@@ -219,26 +316,28 @@ def collect(day, base_url):
                 previous = requests.get(rid)
                 if previous is not None:
                     row["logs"]["duplicate_request_id_entries"] += 1
-                    if record[1:] != previous[1:]:
-                        conflict_routes.setdefault(rid, set()).update(
-                            (route, previous[1])
+                    previous_key, previous_record = previous
+                    if record[1:] != previous_record[1:] or key != previous_key:
+                        conflicting_assignments.setdefault(rid, set()).update(
+                            (key, previous_key)
                         )
-                requests[rid] = record
+                requests[rid] = key, record
             cursor = boundary
         hour_number = (hour_start - start_ns) // HOUR + 1
         if hour_number % 6 == 0:
             print(f"{day}: hours={hour_number} pages={pages}", flush=True)
 
-    for rid, record in requests.items():
-        route = record[1]
-        if rid in conflict_routes:
-            for affected in conflict_routes[rid]:
+    for rid, (key, record) in requests.items():
+        if rid in conflicting_assignments:
+            for affected in conflicting_assignments[rid]:
                 rows[affected]["logs"]["conflicting_request_id"] += 1
             continue
-        row = rows[route]
+        row = rows[key]
         row["logs"]["unique_unambiguous_requests"] += 1
-        limit = 200 if ROUTE_MODELS[route] == "Kimi-K3" else 50
-        aggregate(record, row, limit)
+        slo = row.get("slo", {})
+        limit = slo.get("tpot_ms", 200 if row["model"] == "Kimi-K3" else 50)
+        aggregate(record, row, limit, slo.get("ttft_ms", 5000), samples.get(key))
+    requests.clear()
     summary = {
         "business_date": day.isoformat(),
         "start": start.isoformat(),
@@ -246,10 +345,8 @@ def collect(day, base_url):
         "generated_at": datetime.now(SHANGHAI).isoformat(timespec="seconds"),
         "gateway_key_exclusion_applied": False,
         "loki_pages": pages,
-        "rows": [],
     }
-    for route, model in ROUTE_MODELS.items():
-        row = rows[route]
+    for key, row in rows.items():
         if row["logs"]["entries"] != sum(row["http_status"].values()):
             raise ValueError("HTTP status counts do not match raw entries")
         classified = sum(
@@ -262,7 +359,31 @@ def collect(day, base_url):
         )
         if row["logs"]["unique_unambiguous_requests"] != classified:
             raise ValueError("response types do not match de-duplicated requests")
-        summary["rows"].append({"model": model, "route": route, **row})
+        if "percentile" in row.get("slo", {}):
+            for metric, values in samples[key].items():
+                row[f"{metric}_estimate"]["p95"] = percentile(
+                    values, row["slo"]["percentile"]
+                )
+    if policy:
+        for business in businesses:
+            model_samples = [
+                samples[row["route"], row["traffic"]["credential"]]
+                for scene in business["scenes"]
+                for row in scene["rows"]
+            ]
+            business["streaming_summary"] = {}
+            for metric in ("ttft", "tpot"):
+                observations = chain.from_iterable(
+                    values[metric] for values in model_samples
+                )
+                business["streaming_summary"][metric] = {
+                    "p95": percentile(observations, 95),
+                    "denominator": sum(len(values[metric]) for values in model_samples),
+                }
+        summary["scenario_effective_from"] = effective.isoformat()
+        summary["businesses"] = businesses
+    else:
+        summary["rows"] = list(rows.values())
     return summary
 
 
@@ -279,21 +400,25 @@ def count(values, name):
     return f"{values.get(name, 0):,}"
 
 
-def metric_result(value, target):
+def metric_result(value, target, maximum=False):
     """Apply a target only to an eligible, unrounded observation."""
     if value is None:
         return {"status": UNDETERMINED, "reason": "无有效样本"}
-    return {"status": PASSED if value >= target else FAILED, "reason": None}
+    passed = value <= target if maximum else value >= target
+    return {"status": PASSED if passed else FAILED, "reason": None}
+
+
+def combined_status(statuses):
+    """A confirmed failure takes precedence over missing observations."""
+    if FAILED in statuses:
+        return FAILED
+    if statuses and all(status == PASSED for status in statuses):
+        return PASSED
+    return UNDETERMINED
 
 
 def overall_result(metrics):
-    """A confirmed failure takes precedence over missing metrics."""
-    statuses = [metric["status"] for metric in metrics.values()]
-    if FAILED in statuses:
-        return FAILED
-    if all(status == PASSED for status in statuses):
-        return PASSED
-    return UNDETERMINED
+    return combined_status([metric["status"] for metric in metrics.values()])
 
 
 def status_badge(status):
@@ -351,36 +476,84 @@ def rate_limit_rows(rows):
     )
 
 
-def render(data, insights=""):
-    """Render and verify one standalone HTML report."""
-    if data["gateway_key_exclusion_applied"]:
-        raise ValueError(
-            "Phase 1 requires a snapshot that includes matching zero2x requests"
-        )
-    data["rows"].sort(key=lambda row: (-row["logs"].get("entries", 0), row["model"]))
+def report_groups(data):
+    if "businesses" not in data:
+        yield "", "", {
+            "id": "",
+            "name": "",
+            "description": "",
+            "kind": "attainment",
+            "rows": data["rows"],
+        }
+        return
+    for business in sorted(
+        data["businesses"], key=lambda business: business["id"] != "lab"
+    ):
+        for scene in business["scenes"]:
+            yield business["id"], business["name"], scene
+
+
+def http_sli_anchor(business_id, scene_id, model):
+    identity = json.dumps([business_id, scene_id, model], separators=(",", ":"))
+    return "http-sli-" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:20]
+
+
+def http_sli_key(scene):
+    """Get the model HTTP objective, including for older inline snapshots."""
+    return scene.get(
+        "http_metric",
+        "request_success" if scene["kind"] == "percentile" else "request_availability",
+    )
+
+
+def render_group(group_rows, kind, group_name, business_id, scene_id, http_key):
+    group_rows.sort(key=lambda row: (-row["logs"].get("entries", 0), row["model"]))
     rows = []
     audit = []
-    for row in data["rows"]:
+    for row in group_rows:
         model = escape(row["model"])
+        audit_model = f"{escape(group_name)} · {model}" if group_name else model
         logs, http = row["logs"], row["http_status"]
         entries = logs.get("entries", 0)
         http_ok = http_class_count(http, "2")
         http_ratio = http_ok / entries if entries else None
         availability = request_availability(http)
-        availability_cell = http_rate_cell(
-            availability["numerator"], availability["denominator"]
+        limit = 200 if row["model"] == "Kimi-K3" else 50
+        slo = row.get(
+            "slo",
+            {
+                "http_min": REQUEST_AVAILABILITY_TARGET,
+                "ttft_min": LATENCY_TARGET,
+                "tpot_min": LATENCY_TARGET,
+                "ttft_ms": 5000,
+                "tpot_ms": limit,
+            },
         )
-        if availability["denominator"]:
+        percentile_mode = kind == "percentile"
+        if http_key == "request_success":
+            numerator, denominator = http_ok, entries
+            http_value = http_ratio
+        else:
+            numerator, denominator = (
+                availability["numerator"],
+                availability["denominator"],
+            )
+            http_value = availability["ratio"]
+        availability_cell = http_rate_cell(numerator, denominator)
+        if availability["denominator"] and http_key == "request_availability":
             availability_cell += (
                 f'<small>5xx {availability["failures_5xx"]:,} 条</small>'
             )
-        limit = 200 if row["model"] == "Kimi-K3" else 50
-        metrics = {
-            "request_availability": metric_result(
-                availability["ratio"], REQUEST_AVAILABILITY_TARGET
-            )
+        availability_cell += f'<small>SLO ≥ {slo["http_min"]:.2%}</small>'
+        observations = {
+            http_key: {
+                "value": http_value,
+                "numerator": numerator,
+                "denominator": denominator,
+            }
         }
-        latency_proportions = {}
+        metrics = {http_key: metric_result(http_value, slo["http_min"])}
+        latency_proportions, latency_cells = {}, []
         for metric in ("ttft", "tpot"):
             values = row[f"{metric}_estimate"]
             numerator, denominator = values.get("within_threshold", 0), values.get(
@@ -390,37 +563,77 @@ def render(data, insights=""):
                 raise ValueError(f"invalid denominator for {model} {metric}")
             ratio = numerator / denominator if denominator else None
             values["ratio"] = ratio
-            metrics[metric] = metric_result(ratio, LATENCY_TARGET)
             latency_proportions[metric] = ratio
+            factor = 1000 if metric == "ttft" else 1
+            unit = "s" if metric == "ttft" else "ms/token"
+            threshold = slo[f"{metric}_ms"]
+            if percentile_mode:
+                value = values["p95"]
+                if (value is None) != (denominator == 0):
+                    raise ValueError(f"invalid P95 sample count for {model} {metric}")
+                observed = (
+                    f"<strong>{value / factor:.2f} {unit}</strong>"
+                    if value is not None
+                    else "—"
+                )
+                cell = f"{observed}<small>{denominator:,} 个有效请求</small>"
+                target = f"SLO ≤ {threshold / factor:g} {unit}"
+                metrics[metric] = metric_result(value, threshold, maximum=True)
+            else:
+                cell = estimate(values)
+                value = ratio
+                minimum = slo[f"{metric}_min"]
+                target = f"SLO ≥ {minimum:.2%}（≤ {threshold / factor:g} {unit}）"
+                metrics[metric] = metric_result(ratio, minimum)
+            observations[metric] = {
+                "value": value,
+                "unit": ("ms" if metric == "ttft" else "ms/token")
+                if percentile_mode
+                else "ratio",
+                "aggregation": "p95" if percentile_mode else "attainment",
+                "denominator": denominator,
+            }
+            if not percentile_mode:
+                observations[metric]["numerator"] = numerator
+            latency_cells.append(
+                f"<td>{cell}<small>{target}</small>{metric_badge(metrics[metric])}</td>"
+            )
         overall = overall_result(metrics)
         row["sla"] = {
-            "request_availability_target": REQUEST_AVAILABILITY_TARGET,
-            "ttft_target_proportion": LATENCY_TARGET,
-            "ttft_threshold_ms": 5000,
-            "tpot_target_proportion": LATENCY_TARGET,
-            "tpot_threshold_ms_per_token": limit,
-            "ttft_proportion": latency_proportions["ttft"],
-            "tpot_proportion": latency_proportions["tpot"],
             "metrics": metrics,
             "status": overall,
         }
+        if http_key == "request_availability":
+            row["sla"]["request_availability_target"] = slo["http_min"]
+        if not percentile_mode:
+            row["sla"].update(
+                {
+                    "ttft_target_proportion": slo["ttft_min"],
+                    "ttft_threshold_ms": slo["ttft_ms"],
+                    "tpot_target_proportion": slo["tpot_min"],
+                    "tpot_threshold_ms_per_token": slo["tpot_ms"],
+                    "ttft_proportion": latency_proportions["ttft"],
+                    "tpot_proportion": latency_proportions["tpot"],
+                }
+            )
         row["http_2xx"] = {
             "numerator": http_ok,
             "denominator": entries,
             "ratio": http_ratio,
         }
         row["request_availability"] = availability
+        if "slo" in row:
+            row["sli"] = observations
         rows.append(
             f"""<tr>
     <th scope="row">{model}</th>
-    <td>{availability_cell}{metric_badge(metrics["request_availability"])}</td>
-    <td>{estimate(row["ttft_estimate"])}<small>≤ 5 s</small>{metric_badge(metrics["ttft"])}</td>
-    <td>{estimate(row["tpot_estimate"])}<small>≤ {limit} ms/token</small>{metric_badge(metrics["tpot"])}</td>
-    <td>{status_badge(overall)}</td></tr>"""
+    <td id="{http_sli_anchor(business_id, scene_id, row["model"])}">{availability_cell}{metric_badge(metrics[http_key])}</td>
+    {"".join(latency_cells)}
+    </tr>"""
         )
         strict = row["strict_timing_fields"]
         audit.append(
-            f"""<tr><th scope="row">{model}</th>
+            f"""<tr><th scope="row">{audit_model}</th>
     <td>{entries:,}</td><td>{count(logs, "unique_unambiguous_requests")}</td>
     <td>{count(logs, "stream_requests")}</td><td>{count(logs, "non_stream_requests")}</td>
     <td>{count(logs, "unknown_response_type")}</td>
@@ -430,7 +643,56 @@ def render(data, insights=""):
     <td>{count(row["ttft_estimate"], "unmeasurable")} / {count(row["tpot_estimate"], "unmeasurable")}</td>
     </tr>"""
         )
+    http_heading = "请求成功率" if http_key == "request_success" else "请求可用率"
+    latency_heading = "P95" if kind == "percentile" else "达成率"
+    table = f"""<div class="table"><table>
+      <thead><tr><th scope="col">模型</th><th scope="col">{http_heading}</th>
+      <th scope="col">流式请求 TTFT {latency_heading}</th>
+      <th scope="col">流式请求 TPOT {latency_heading}</th></tr></thead>
+      <tbody>{"".join(rows)}</tbody>
+    </table></div>"""
+    return table, "".join(audit)
 
+
+def render(data, insights=""):
+    """Render and verify one standalone HTML report."""
+    if data.get("gateway_key_exclusion_applied") and "businesses" not in data:
+        raise ValueError("历史日报取数口径不一致")
+    sections, audit, diagnostics = [], [], []
+    policy_date = data.get("scenario_effective_from", data["business_date"])
+    _, policy = scenario_config(date.fromisoformat(policy_date))
+    availability_targets = {
+        (business["id"], scene["id"]): scene["availability_slo"]
+        for business in policy
+        for scene in business["scenes"]
+        if "availability_slo" in scene
+    }
+    groups = list(report_groups(data))
+    for business_id, name, scene in groups:
+        label = f'{name} · {scene["name"]}' if business_id else ""
+        table, audit_rows = render_group(
+            scene["rows"],
+            scene["kind"],
+            label,
+            business_id,
+            scene["id"],
+            http_sli_key(scene),
+        )
+        if label:
+            description = escape(scene["description"])
+            target = availability_targets.get((business_id, scene["id"]))
+            sections.append(
+                f"<section><h3>{escape(label)}</h3>"
+                f'<p class="scene-description">{description}</p>'
+                f"{render_scene_availability(scene, target)}{table}</section>"
+            )
+        else:
+            sections.append(table)
+        audit.append(audit_rows)
+        diagnostics.extend(
+            {**row, "model": f'{label} · {row["model"]}' if label else row["model"]}
+            for row in scene["rows"]
+        )
     payload = json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False).replace(
         "<", "\\u003c"
     )
@@ -442,12 +704,24 @@ def render(data, insights=""):
         for key in ("start", "end")
     )
     html = template.substitute(
-        business_date=data["business_date"],
+        title="模型服务 SLA 日报" if "businesses" in data else "实验室科研模型服务",
         window_start=start.strftime("%Y-%m-%d %H:%M"),
         window_end=end.strftime("%Y-%m-%d %H:%M"),
-        request_availability_target=f"{REQUEST_AVAILABILITY_TARGET:.1%}",
-        rows="".join(rows),
-        rate_limits=rate_limit_rows(data["rows"]),
+        model_sections="".join(sections),
+        scenario_method=(
+            "<li>共享模型路由先按专用网关凭据归属，剩余流量按路由归属。</li>"
+            "<li>场景整体请求可用率为各模型 HTTP 2xx、3xx 条目之和除以 2xx、3xx、5xx 条目之和。流式 TTFT、TPOT 的 P95 按各自有效样本的最近秩计算。</li>"
+            + (
+                "<li>模型请求成功率以全部匹配条目为分母。</li>"
+                if any(
+                    http_sli_key(scene) == "request_success" for _, _, scene in groups
+                )
+                else ""
+            )
+            if "businesses" in data
+            else "<li>匹配七个模型路由的请求均计入，包括匹配的 zero2x 请求。</li>"
+        ),
+        rate_limits=rate_limit_rows(diagnostics),
         audit="".join(audit),
         insights=insights,
         payload=payload,
@@ -457,10 +731,44 @@ def render(data, insights=""):
     if (
         json.loads("".join(parser.inline)) != data
         or parser.external_assets
-        or len(data["rows"]) != len(ROUTE_MODELS)
+        or not diagnostics
     ):
         raise ValueError("invalid standalone report")
     return html
+
+
+def scene_availability(scene):
+    totals = Counter()
+    for row in scene["rows"]:
+        totals.update(row["http_status"])
+    return request_availability(totals)
+
+
+def render_scene_availability(scene, target=None):
+    metric = scene_availability(scene)
+    if target is None and scene["kind"] == "attainment":
+        targets = {row["slo"]["http_min"] for row in scene["rows"]}
+        if len(targets) == 1:
+            target = targets.pop()
+    slo = f"≥ {target:.2%}" if target is not None else "未设定"
+    status = (
+        metric_result(metric["ratio"], target)["status"]
+        if target is not None
+        else UNDETERMINED
+    )
+    ratio = metric["ratio"]
+    observed = f"{ratio:.2%}" if ratio is not None else "—"
+    requests = (
+        f'{metric["numerator"]:,} / {metric["denominator"]:,} 条'
+        if ratio is not None
+        else "无记录"
+    )
+    return f"""<dl class="scene-availability" aria-label="场景整体请求可用率汇总">
+      <div><dt>整体请求可用率</dt><dd><strong>{observed}</strong>
+        <small>可用率 SLO {slo}</small><small>{requests}</small></dd></div>
+      <div><dt>5xx 总数</dt><dd>{metric["failures_5xx"]:,} 条</dd></div>
+      <div><dt>达标状态</dt><dd>{status_badge(status)}</dd></div>
+    </dl>"""
 
 
 class InlineReportParser(HTMLParser):

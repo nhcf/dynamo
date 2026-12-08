@@ -12,6 +12,7 @@
 | 专题 | 入口 |
 | --- | --- |
 | 全链路 Trace | [专题索引](full-otel-trace/README.md)、[Kafka → ClickHouse 入库设计](full-otel-trace/kafka-clickhouse-otel-ingestion-design.md) |
+| SLA 工作总控 | [陈昕任务映射与子会话交接](SLA-Manager/sla-operations/task-map.md) |
 | SLA 日报 | [指标口径与日报方案](daily-report/report.md)、[日报技能与操作流程](../.agents/skills/sla-daily-report/SKILL.md)、[5xx 案例](daily-report/cases/)、[周报](daily-report/weekly/) |
 | Dynamo 可观测 | [Prometheus 指标指南](tutorials/prometheus-metrics-guide.html)、[HiCache 与 Mooncake 指标](tutorials/kvstore-hicache-metrics.html)、[NHI Grafana 看板](nhi-dashboard/README.md)、[Mooncake Master 看板](mooncake/dashboard/README.md) |
 | 源码教程 | [00–12 章及专题导航](tutorials/index.html) |

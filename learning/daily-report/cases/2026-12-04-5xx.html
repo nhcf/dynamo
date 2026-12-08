@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-12-04 模型服务 5xx 问题日报</title>
+<style>* { box-sizing: border-box; }
+body { margin: 0; background: #edf3f9; color: #13243a; font: 1rem/1.65 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; }
+main { width: 100%; margin: 0; padding-bottom: 1.25rem; overflow-wrap: anywhere; }
+main > :not(h1) { margin-inline: clamp(.7rem, 1.5vw, 1.5rem); }
+h1 { margin: 0; padding: clamp(1rem, 3vw, 2rem); font-size: clamp(1.55rem, 4vw, 2.6rem); line-height: 1.2; background: #10253d; color: #fff; }
+h2 { margin-top: 1.6rem; margin-bottom: .45rem; font-size: 1.35rem; }
+.table-scroll { overflow-x: auto; background: #fff; border: 1px solid #cddce8; border-radius: .5rem; }
+table { width: 100%; min-width: 36rem; border-collapse: collapse; text-align: left; }
+th, td { padding: .6rem .75rem; vertical-align: top; border-bottom: 1px solid #d5e0eb; }
+th { background: #e3effa; }
+.sla-case-scope { background: #fff; min-width: 13rem; font-weight: 600; }
+.sla-case-scope small { font-weight: 400; }
+tbody tr:last-child td { border-bottom: 0; }
+a { color: #095b96; text-underline-offset: .15em; }
+a:focus-visible, .table-scroll:focus-visible { outline: 2px solid #095b96; outline-offset: 2px; }
+ul { padding-left: 1.25rem; }
+code { background: #e3edf8; }
+</style>
+</head><body><main><h1>2026-12-04 模型服务 5xx 问题日报</h1><p>科研模型服务请求可用率 99.9444%（目标 ≥99.5%，达标）。2,776,743 条有效请求中有 1,544 条 5xx。</p><h2>主要问题</h2><div class="table-scroll"><table><thead><tr><th>主要故障现象</th><th>当日观测</th><th>关联子 issue</th></tr></thead><tbody><tr><td>网关等待上游约 30 分钟后超时（UT）。DeepSeek-V4.1-Flash-1017 1,455 条、021SFM-236B-Thinking 3 条、GLM-5.3 1 条。后端等待阶段待定位。</td><td>1,459 条 504</td><td><a href="https://github.com/nhcf/NanHuInfer/issues/1221">#1221 网关响应超时</a></td></tr><tr><td>DeepSeek-V4.1-Flash-1017 上游返回 500（via_upstream），网关记录耗时中位数约 312.47 秒。具体后端错误待定位。</td><td>58 条 500</td><td>待定位</td></tr><tr><td>DeepSeek-V4-Flash-0731 上游返回 500（via_upstream），网关记录耗时中位数约 35.454 秒。具体后端错误待定位。</td><td>19 条 500</td><td>待定位</td></tr></tbody></table></div><p>以上现象按网关条目计数，共 1,536 / 1,544 条，占科研业务当日 5xx 的 99.5%。</p><p>zero2x 请求成功率 99.90%（目标 ≥99%，达标），7,101 条匹配请求中有 6 条 5xx。另有1 条返回 HTTP 400。</p><p><a href="https://zjic.zhejianglab.com/control/dashboard/dataReport/reportSquare?report=rsb-1320818356024680448&amp;date=2026-12-04">同日 SLA 日报</a> · <a href="https://github.com/nhcf/NanHuInfer/issues/1206">每日问题跟踪</a></p></main></body></html>

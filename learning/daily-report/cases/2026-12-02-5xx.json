@@ -1,0 +1,173 @@
+{
+  "date": "2026-12-02",
+  "timezone": "Asia/Shanghai",
+  "business_http": [
+    {
+      "business": "lab",
+      "label": "请求可用率",
+      "numerator": 1303414,
+      "denominator": 1305017,
+      "value": 0.9987716635108967
+    },
+    {
+      "business": "zero2x",
+      "label": "请求成功率",
+      "numerator": 8610,
+      "denominator": 8616,
+      "value": 0.9993036211699164
+    }
+  ],
+  "allocations": [
+    {
+      "business": "lab",
+      "scene": "routine",
+      "model": "DeepSeek-V4.1-Flash-1017",
+      "http_status": 500,
+      "issue": 1244,
+      "entries": 194,
+      "signature": "Worker 摘除期间转发失败，网关 ID 与上游日志逐条核对"
+    },
+    {
+      "business": "lab",
+      "scene": "routine",
+      "model": "DeepSeek-V4.1-Flash-1017",
+      "http_status": 503,
+      "issue": null,
+      "entries": 217,
+      "signature": "待分配"
+    },
+    {
+      "business": "lab",
+      "scene": "routine",
+      "model": "DeepSeek-V4.1-Flash-1017",
+      "http_status": 504,
+      "issue": 1221,
+      "entries": 795,
+      "signature": "约 1,800 秒网关超时"
+    },
+    {
+      "business": "lab",
+      "scene": "routine",
+      "model": "Kimi-K3",
+      "http_status": 500,
+      "issue": null,
+      "entries": 244,
+      "signature": "待分配"
+    },
+    {
+      "business": "lab",
+      "scene": "routine",
+      "model": "Kimi-K3",
+      "http_status": 503,
+      "issue": null,
+      "entries": 6,
+      "signature": "待分配"
+    },
+    {
+      "business": "lab",
+      "scene": "routine",
+      "model": "Kimi-K3",
+      "http_status": 504,
+      "issue": null,
+      "entries": 2,
+      "signature": "待分配"
+    },
+    {
+      "business": "lab",
+      "scene": "routine",
+      "model": "021SFM-236B-Thinking",
+      "http_status": 503,
+      "issue": null,
+      "entries": 7,
+      "signature": "待分配"
+    },
+    {
+      "business": "lab",
+      "scene": "routine",
+      "model": "021SFM-236B-Thinking",
+      "http_status": 504,
+      "issue": 1221,
+      "entries": 67,
+      "signature": "Higress 等待上游超时，60 条约 1,800 秒"
+    },
+    {
+      "business": "lab",
+      "scene": "routine",
+      "model": "GLM-5.3",
+      "http_status": 500,
+      "issue": null,
+      "entries": 1,
+      "signature": "待分配"
+    },
+    {
+      "business": "lab",
+      "scene": "routine",
+      "model": "GLM-5.3",
+      "http_status": 503,
+      "issue": null,
+      "entries": 8,
+      "signature": "待分配"
+    },
+    {
+      "business": "lab",
+      "scene": "routine",
+      "model": "GLM-5.3",
+      "http_status": 504,
+      "issue": null,
+      "entries": 37,
+      "signature": "待分配"
+    },
+    {
+      "business": "lab",
+      "scene": "routine",
+      "model": "DeepSeek-V4-Flash-0731",
+      "http_status": 500,
+      "issue": null,
+      "entries": 5,
+      "signature": "待分配"
+    },
+    {
+      "business": "lab",
+      "scene": "routine",
+      "model": "DeepSeek-V4-Flash-0731",
+      "http_status": 503,
+      "issue": null,
+      "entries": 9,
+      "signature": "待分配"
+    },
+    {
+      "business": "lab",
+      "scene": "routine",
+      "model": "021SFM-236B-Instruct",
+      "http_status": 503,
+      "issue": null,
+      "entries": 11,
+      "signature": "待分配"
+    },
+    {
+      "business": "zero2x",
+      "scene": "routine",
+      "model": "021SFM-236B-Thinking",
+      "http_status": 500,
+      "issue": null,
+      "entries": 4,
+      "signature": "待分配"
+    },
+    {
+      "business": "zero2x",
+      "scene": "routine",
+      "model": "021SFM-236B-Thinking",
+      "http_status": 503,
+      "issue": null,
+      "entries": 2,
+      "signature": "待分配"
+    }
+  ],
+  "observation_only": {
+    "1243": "10:50–11:22 三个模型有 133 条 503 UC，同期 LiteLLM 重启 8 次。逐条核对断连与 Pod 退出后，再计入重启影响。",
+    "1233": "旧 Router 删除后仍转发到旧地址，55 条约 130 秒失败。另有删除前的 134 条连接错误。作业已停用，需核对日报范围内的请求及后续承接流量。",
+    "1219": "旧 LiteLLM Pod 观测到 52 条约 15 分钟的连接错误，新 Pod 观测到 0 条。待核对同窗网关 5xx 及新旧 Pod 可比流量，再验收保活效果。",
+    "1240": "46 个网关请求 ID 对应图片预处理 OOM。issue 调查范围有 294 条 Kimi 500，日报为 244 条，需取 46 个 ID 与日报过滤范围的交集。"
+  },
+  "evidence": "https://github.com/nhcf/NanHuInfer/issues/1206#issuecomment-7366420171"
+}
